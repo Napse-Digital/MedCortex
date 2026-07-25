@@ -1,0 +1,11 @@
+- name: Ensure backup directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: deploy
+    group: deploy
+    mode: "0750"
+  loop:
+    - "{{ cliniccortex_root | default('/opt/cliniccortex') }}/backups"
+    - "{{ cliniccortex_root | default('/opt/cliniccortex') }}/backups/env"
+    - "{{ cliniccortex_root | default('/opt/cliniccortex') }}/backups/redis"

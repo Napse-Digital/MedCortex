@@ -1,0 +1,5 @@
+name: cliniccortex-production
+
+include:
+  - ../../deploy/hostinger/docker-compose.yml
+

@@ -1,0 +1,5 @@
+name: cliniccortex-staging
+
+include:
+  - ../../deploy/hostinger/docker-compose.yml
+

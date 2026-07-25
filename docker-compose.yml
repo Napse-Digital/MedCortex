@@ -1,0 +1,214 @@
+name: medcortex-dev-stack
+
+services:
+  app:
+    container_name: medcortex-dev
+    build:
+      context: .
+      target: dev
+    command: >
+      sh -c "pnpm install --frozen-lockfile && pnpm dev"
+    depends_on:
+      - medcortex-api
+    ports:
+      - "3000:3000"
+    environment:
+      VITE_APP_ENV: ${VITE_APP_ENV:-local}
+      VITE_PUBLIC_LANDING_ORIGIN: ${VITE_PUBLIC_LANDING_ORIGIN:-https://localhost:3000}
+      VITE_PUBLIC_APP_ORIGIN: ${VITE_PUBLIC_APP_ORIGIN:-https://app.localhost:3000}
+      VITE_INTERNAL_SERVICE_ORIGIN: ${VITE_INTERNAL_SERVICE_ORIGIN:-}
+      VITE_DEV_HTTPS: ${VITE_DEV_HTTPS:-false}
+      VITE_DEV_HTTPS_CERT_FILE: ${VITE_DEV_HTTPS_CERT_FILE:-}
+      VITE_DEV_HTTPS_KEY_FILE: ${VITE_DEV_HTTPS_KEY_FILE:-}
+      WHATSAPP_API_PROXY_TARGET: ${WHATSAPP_API_PROXY_TARGET:-http://medcortex-api:3002}
+      TEAM_API_PROXY_TARGET: ${TEAM_API_PROXY_TARGET:-http://medcortex-api:3002}
+      # Better file watching inside Docker (esp. on Windows/macOS)
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: "120"
+    volumes:
+      - ./src:/app/src
+      - ./index.html:/app/index.html
+      - ./vite.config.ts:/app/vite.config.ts
+      - ./tsconfig.json:/app/tsconfig.json
+      - ./tsconfig.node.json:/app/tsconfig.node.json
+      - ./package.json:/app/package.json
+      - ./pnpm-lock.yaml:/app/pnpm-lock.yaml
+      - ./docker/dev-certs:/app/docker/dev-certs:ro
+      - node_modules:/app/node_modules
+
+  medcortex-api:
+    container_name: medcortex-medcortex-api-dev
+    build:
+      context: .
+      dockerfile: apps/medcortex-api/Dockerfile
+      target: dev
+    command:
+      [
+        "node",
+        "./node_modules/tsx/dist/cli.mjs",
+        "--tsconfig",
+        "apps/medcortex-api/tsconfig.json",
+        "apps/medcortex-api/src/main.ts",
+      ]
+    ports:
+      - "${CORTEXOS_API_PORT:-3002}:3002"
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-medcortex-local-db}@postgres:5432/${POSTGRES_DATABASE:-medcortex}
+      DATABASE_SSL: "false"
+      AUTH_BOOTSTRAP_TOKEN: ${AUTH_BOOTSTRAP_TOKEN:-local-bootstrap-token-change-me}
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-medcortex_session}
+      CSRF_COOKIE_NAME: ${CSRF_COOKIE_NAME:-medcortex_csrf}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      PUBLIC_LANDING_ORIGIN: ${VITE_PUBLIC_LANDING_ORIGIN:-https://localhost:3000}
+      PUBLIC_APP_ORIGIN: ${VITE_PUBLIC_APP_ORIGIN:-https://app.localhost:3000}
+      PUBLIC_WA_ORIGIN: ${VITE_INTERNAL_SERVICE_ORIGIN:-}
+      META_APP_ID: ${META_APP_ID:-}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_GRAPH_VERSION: ${META_GRAPH_VERSION:-v23.0}
+      META_EMBEDDED_SIGNUP_CONFIG_ID: ${META_EMBEDDED_SIGNUP_CONFIG_ID:-}
+      META_EMBEDDED_SIGNUP_REDIRECT_URI: ${META_EMBEDDED_SIGNUP_REDIRECT_URI:-}
+      META_EMBEDDED_SIGNUP_SCOPES: ${META_EMBEDDED_SIGNUP_SCOPES:-}
+      META_WEBHOOK_VERIFY_TOKEN: ${META_WEBHOOK_VERIFY_TOKEN:-}
+      META_WEBHOOK_APP_SECRET: ${META_WEBHOOK_APP_SECRET:-}
+      WHATSAPP_TOKEN_ENCRYPTION_KEY: ${WHATSAPP_TOKEN_ENCRYPTION_KEY:-}
+      WHATSAPP_ENABLE_WORKERS: ${WHATSAPP_ENABLE_WORKERS:-false}
+      WHATSAPP_ENABLE_AGENT: ${WHATSAPP_ENABLE_AGENT:-false}
+      WHATSAPP_DRAIN_TOKEN: ${WHATSAPP_DRAIN_TOKEN:-}
+      WHATSAPP_DRAIN_BATCH_SIZE: ${WHATSAPP_DRAIN_BATCH_SIZE:-10}
+      WHATSAPP_AGENT_HISTORY_LIMIT: ${WHATSAPP_AGENT_HISTORY_LIMIT:-16}
+      WHATSAPP_AGENT_MODEL: ${WHATSAPP_AGENT_MODEL:-}
+      WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER:-meta}
+      EVOLUTION_API_BASE_URL: ${EVOLUTION_API_BASE_URL:-}
+      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY:-}
+      EVOLUTION_INSTANCE_PREFIX: ${EVOLUTION_INSTANCE_PREFIX:-cc}
+      EVOLUTION_WEBHOOK_TOKEN: ${EVOLUTION_WEBHOOK_TOKEN:-local-evolution-webhook-token}
+      EVOLUTION_WEBHOOK_EVENTS: ${EVOLUTION_WEBHOOK_EVENTS:-MESSAGES_UPSERT,MESSAGES_UPDATE,SEND_MESSAGE,CONNECTION_UPDATE}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      REDIS_URL: redis://:${REDIS_PASSWORD:-medcortex-local-redis}@redis:6379
+      REDIS_QUEUE_PREFIX: ${REDIS_QUEUE_PREFIX:-bull:local}
+      REDIS_CACHE_PREFIX: ${REDIS_CACHE_PREFIX:-cc:local:cache}
+      CACHE_DEFAULT_TTL_SECONDS: ${CACHE_DEFAULT_TTL_SECONDS:-60}
+      ASAAS_API_BASE_URL: ${ASAAS_API_BASE_URL:-https://api.asaas.com/v3}
+      ASAAS_API_KEY: ${ASAAS_API_KEY:-}
+      ASAAS_WEBHOOK_TOKEN: ${ASAAS_WEBHOOK_TOKEN:-local-asaas-webhook-token}
+      GOOGLE_CALENDAR_CLIENT_ID: ${GOOGLE_CALENDAR_CLIENT_ID:-}
+      GOOGLE_CALENDAR_CLIENT_SECRET: ${GOOGLE_CALENDAR_CLIENT_SECRET:-}
+      GOOGLE_CALENDAR_WEBHOOK_TOKEN: ${GOOGLE_CALENDAR_WEBHOOK_TOKEN:-local-google-calendar-webhook-token}
+      CORTEXOS_API_PORT: 3002
+      CORTEXOS_API_LOG_LEVEL: ${CORTEXOS_API_LOG_LEVEL:-info}
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./apps/medcortex-api:/app/apps/medcortex-api
+      - ./package.json:/app/package.json
+      - ./pnpm-lock.yaml:/app/pnpm-lock.yaml
+      - node_modules:/app/node_modules
+
+  redis:
+    container_name: medcortex-redis-dev
+    image: redis:7-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-medcortex-local-redis}
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--appendfsync",
+        "everysec",
+        "--maxmemory-policy",
+        "noeviction",
+        "--requirepass",
+        "${REDIS_PASSWORD:-medcortex-local-redis}",
+      ]
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "redis-cli -a \"$${REDIS_PASSWORD:-medcortex-local-redis}\" ping | grep PONG",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  postgres:
+    container_name: medcortex-postgres-dev
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DATABASE:-medcortex}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-medcortex-local-db}
+    restart: unless-stopped
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    container_name: medcortex-worker-dev
+    build:
+      context: .
+      dockerfile: apps/medcortex-api/Dockerfile
+      target: dev
+    command:
+      [
+        "node",
+        "./node_modules/tsx/dist/cli.mjs",
+        "watch",
+        "--tsconfig",
+        "apps/medcortex-api/tsconfig.json",
+        "apps/medcortex-api/src/worker.main.ts",
+      ]
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-medcortex-local-db}@postgres:5432/${POSTGRES_DATABASE:-medcortex}
+      DATABASE_SSL: "false"
+      REDIS_URL: redis://:${REDIS_PASSWORD:-medcortex-local-redis}@redis:6379
+      REDIS_QUEUE_PREFIX: ${REDIS_QUEUE_PREFIX:-bull:local}
+      REDIS_CACHE_PREFIX: ${REDIS_CACHE_PREFIX:-cc:local:cache}
+      WORKER_ROLE: ${WORKER_ROLE:-all}
+      WORKER_BILLING_CONCURRENCY: ${WORKER_BILLING_CONCURRENCY:-5}
+      WORKER_CALENDAR_CONCURRENCY: ${WORKER_CALENDAR_CONCURRENCY:-5}
+      WORKER_WHATSAPP_CONCURRENCY: ${WORKER_WHATSAPP_CONCURRENCY:-10}
+      WORKER_NOTIFICATIONS_CONCURRENCY: ${WORKER_NOTIFICATIONS_CONCURRENCY:-10}
+      WORKER_AI_CONCURRENCY: ${WORKER_AI_CONCURRENCY:-2}
+      WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER:-meta}
+      EVOLUTION_API_BASE_URL: ${EVOLUTION_API_BASE_URL:-}
+      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY:-}
+      EVOLUTION_INSTANCE_PREFIX: ${EVOLUTION_INSTANCE_PREFIX:-cc}
+      EVOLUTION_WEBHOOK_TOKEN: ${EVOLUTION_WEBHOOK_TOKEN:-local-evolution-webhook-token}
+      EVOLUTION_WEBHOOK_EVENTS: ${EVOLUTION_WEBHOOK_EVENTS:-MESSAGES_UPSERT,MESSAGES_UPDATE,SEND_MESSAGE,CONNECTION_UPDATE}
+      CORTEXOS_API_LOG_LEVEL: ${CORTEXOS_API_LOG_LEVEL:-info}
+    volumes:
+      - ./apps/medcortex-api:/app/apps/medcortex-api
+      - ./package.json:/app/package.json
+      - ./pnpm-lock.yaml:/app/pnpm-lock.yaml
+      - node_modules:/app/node_modules
+
+volumes:
+  node_modules:
+    name: medcortex_node_modules
+  redis_data:
+    name: medcortex_redis_data
+  postgres_data:
+    name: medcortex_postgres_data

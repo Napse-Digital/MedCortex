@@ -1,0 +1,283 @@
+name: Deploy Production
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate required GitHub secrets
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          AUTH_BOOTSTRAP_TOKEN: ${{ secrets.AUTH_BOOTSTRAP_TOKEN }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
+          META_APP_ID: ${{ secrets.META_APP_ID }}
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+          META_EMBEDDED_SIGNUP_CONFIG_ID: ${{ secrets.META_EMBEDDED_SIGNUP_CONFIG_ID }}
+          META_EMBEDDED_SIGNUP_REDIRECT_URI: ${{ secrets.META_EMBEDDED_SIGNUP_REDIRECT_URI }}
+          META_WEBHOOK_VERIFY_TOKEN: ${{ secrets.META_WEBHOOK_VERIFY_TOKEN }}
+          META_WEBHOOK_APP_SECRET: ${{ secrets.META_WEBHOOK_APP_SECRET }}
+          WHATSAPP_TOKEN_ENCRYPTION_KEY: ${{ secrets.WHATSAPP_TOKEN_ENCRYPTION_KEY }}
+          WHATSAPP_DRAIN_TOKEN: ${{ secrets.WHATSAPP_DRAIN_TOKEN }}
+          WHATSAPP_PROVIDER: ${{ secrets.WHATSAPP_PROVIDER }}
+          EVOLUTION_API_BASE_URL: ${{ secrets.EVOLUTION_API_BASE_URL }}
+          EVOLUTION_API_KEY: ${{ secrets.EVOLUTION_API_KEY }}
+          EVOLUTION_INSTANCE_PREFIX: ${{ secrets.EVOLUTION_INSTANCE_PREFIX }}
+          EVOLUTION_WEBHOOK_TOKEN: ${{ secrets.EVOLUTION_WEBHOOK_TOKEN }}
+          EVOLUTION_WEBHOOK_EVENTS: ${{ secrets.EVOLUTION_WEBHOOK_EVENTS }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ASAAS_API_KEY: ${{ secrets.ASAAS_API_KEY }}
+          ASAAS_WEBHOOK_TOKEN: ${{ secrets.ASAAS_WEBHOOK_TOKEN }}
+          GOOGLE_CALENDAR_CLIENT_ID: ${{ secrets.GOOGLE_CALENDAR_CLIENT_ID }}
+          GOOGLE_CALENDAR_CLIENT_SECRET: ${{ secrets.GOOGLE_CALENDAR_CLIENT_SECRET }}
+          GOOGLE_CALENDAR_WEBHOOK_TOKEN: ${{ secrets.GOOGLE_CALENDAR_WEBHOOK_TOKEN }}
+        run: |
+          missing=0
+          for key in \
+            VPS_HOST VPS_PORT VPS_USER VPS_SSH_KEY \
+            POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD AUTH_BOOTSTRAP_TOKEN \
+            SMTP_HOST SMTP_USER SMTP_PASSWORD EMAIL_FROM \
+            REDIS_PASSWORD META_APP_ID META_APP_SECRET META_EMBEDDED_SIGNUP_CONFIG_ID \
+            META_EMBEDDED_SIGNUP_REDIRECT_URI META_WEBHOOK_VERIFY_TOKEN META_WEBHOOK_APP_SECRET \
+            WHATSAPP_TOKEN_ENCRYPTION_KEY WHATSAPP_DRAIN_TOKEN GEMINI_API_KEY \
+            ASAAS_API_KEY ASAAS_WEBHOOK_TOKEN GOOGLE_CALENDAR_CLIENT_ID \
+            GOOGLE_CALENDAR_CLIENT_SECRET GOOGLE_CALENDAR_WEBHOOK_TOKEN; do
+            if [ -z "${!key:-}" ]; then
+              echo "Missing required GitHub secret: $key" >&2
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Configure SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p "$VPS_PORT" "$VPS_HOST" >> ~/.ssh/known_hosts
+
+      - name: Build verified CortexOS-API image
+        run: |
+          mkdir -p .deploy
+          docker build --target runtime -f apps/medcortex-api/Dockerfile -t "cliniccortex-medcortex-api:${GITHUB_SHA}" .
+          docker save "cliniccortex-medcortex-api:${GITHUB_SHA}" | gzip > .deploy/medcortex-api-image.tar.gz
+
+      - name: Render production env file
+        env:
+          CORTEXOS_API_IMAGE: cliniccortex-medcortex-api:${{ github.sha }}
+          POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          AUTH_BOOTSTRAP_TOKEN: ${{ secrets.AUTH_BOOTSTRAP_TOKEN }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
+          META_APP_ID: ${{ secrets.META_APP_ID }}
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+          META_EMBEDDED_SIGNUP_CONFIG_ID: ${{ secrets.META_EMBEDDED_SIGNUP_CONFIG_ID }}
+          META_EMBEDDED_SIGNUP_REDIRECT_URI: ${{ secrets.META_EMBEDDED_SIGNUP_REDIRECT_URI }}
+          META_WEBHOOK_VERIFY_TOKEN: ${{ secrets.META_WEBHOOK_VERIFY_TOKEN }}
+          META_WEBHOOK_APP_SECRET: ${{ secrets.META_WEBHOOK_APP_SECRET }}
+          WHATSAPP_TOKEN_ENCRYPTION_KEY: ${{ secrets.WHATSAPP_TOKEN_ENCRYPTION_KEY }}
+          WHATSAPP_DRAIN_TOKEN: ${{ secrets.WHATSAPP_DRAIN_TOKEN }}
+          WHATSAPP_PROVIDER: ${{ secrets.WHATSAPP_PROVIDER }}
+          EVOLUTION_API_BASE_URL: ${{ secrets.EVOLUTION_API_BASE_URL }}
+          EVOLUTION_API_KEY: ${{ secrets.EVOLUTION_API_KEY }}
+          EVOLUTION_INSTANCE_PREFIX: ${{ secrets.EVOLUTION_INSTANCE_PREFIX }}
+          EVOLUTION_WEBHOOK_TOKEN: ${{ secrets.EVOLUTION_WEBHOOK_TOKEN }}
+          EVOLUTION_WEBHOOK_EVENTS: ${{ secrets.EVOLUTION_WEBHOOK_EVENTS }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ASAAS_API_KEY: ${{ secrets.ASAAS_API_KEY }}
+          ASAAS_WEBHOOK_TOKEN: ${{ secrets.ASAAS_WEBHOOK_TOKEN }}
+          GOOGLE_CALENDAR_CLIENT_ID: ${{ secrets.GOOGLE_CALENDAR_CLIENT_ID }}
+          GOOGLE_CALENDAR_CLIENT_SECRET: ${{ secrets.GOOGLE_CALENDAR_CLIENT_SECRET }}
+          GOOGLE_CALENDAR_WEBHOOK_TOKEN: ${{ secrets.GOOGLE_CALENDAR_WEBHOOK_TOKEN }}
+        run: |
+          set +x
+          mkdir -p .deploy
+          chmod 700 .deploy
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          def quote(value: str) -> str:
+              return "'" + value.replace("\\", "\\\\").replace("'", "\\'").replace("\r", "\\r").replace("\n", "\\n") + "'"
+
+          values = {
+              "STACK_NAME": "cliniccortex-hostinger-production",
+              "COMPOSE_SUFFIX": "prd",
+              "CORTEXOS_API_IMAGE": os.environ["CORTEXOS_API_IMAGE"],
+              "VITE_APP_ENV": "production",
+              "APP_ENV": "production",
+              "VITE_PUBLIC_LANDING_ORIGIN": "https://cliniccortex.com.br",
+              "VITE_PUBLIC_APP_ORIGIN": "https://app.cliniccortex.com.br",
+              "VITE_INTERNAL_SERVICE_ORIGIN": "https://wa.cliniccortex.com.br",
+              "EDGE_NETWORK_NAME": "cliniccortex-edge",
+              "POSTGRES_DB": os.environ["POSTGRES_DB"],
+              "POSTGRES_USER": os.environ["POSTGRES_USER"],
+              "POSTGRES_PASSWORD": os.environ["POSTGRES_PASSWORD"],
+              "DATABASE_SSL": "false",
+              "AUTH_BOOTSTRAP_TOKEN": os.environ["AUTH_BOOTSTRAP_TOKEN"],
+              "SESSION_COOKIE_NAME": "cliniccortex_session",
+              "CSRF_COOKIE_NAME": "cliniccortex_csrf",
+              "SMTP_HOST": os.environ["SMTP_HOST"],
+              "SMTP_PORT": "587",
+              "SMTP_SECURE": "false",
+              "SMTP_USER": os.environ["SMTP_USER"],
+              "SMTP_PASSWORD": os.environ["SMTP_PASSWORD"],
+              "EMAIL_FROM": os.environ["EMAIL_FROM"],
+              "META_APP_ID": os.environ["META_APP_ID"],
+              "META_APP_SECRET": os.environ["META_APP_SECRET"],
+              "META_GRAPH_VERSION": "v23.0",
+              "META_EMBEDDED_SIGNUP_CONFIG_ID": os.environ["META_EMBEDDED_SIGNUP_CONFIG_ID"],
+              "META_EMBEDDED_SIGNUP_REDIRECT_URI": os.environ["META_EMBEDDED_SIGNUP_REDIRECT_URI"],
+              "META_EMBEDDED_SIGNUP_SCOPES": "",
+              "META_WEBHOOK_VERIFY_TOKEN": os.environ["META_WEBHOOK_VERIFY_TOKEN"],
+              "META_WEBHOOK_APP_SECRET": os.environ["META_WEBHOOK_APP_SECRET"],
+              "WHATSAPP_TOKEN_ENCRYPTION_KEY": os.environ["WHATSAPP_TOKEN_ENCRYPTION_KEY"],
+              "WHATSAPP_ENABLE_WORKERS": "false",
+              "WHATSAPP_ENABLE_AGENT": "false",
+              "WHATSAPP_DRAIN_TOKEN": os.environ["WHATSAPP_DRAIN_TOKEN"],
+              "WHATSAPP_DRAIN_BATCH_SIZE": "10",
+              "WHATSAPP_AGENT_HISTORY_LIMIT": "16",
+              "WHATSAPP_AGENT_MODEL": "",
+              "WHATSAPP_PROVIDER": os.environ.get("WHATSAPP_PROVIDER") or "meta",
+              "EVOLUTION_API_BASE_URL": os.environ.get("EVOLUTION_API_BASE_URL") or "",
+              "EVOLUTION_API_KEY": os.environ.get("EVOLUTION_API_KEY") or "",
+              "EVOLUTION_INSTANCE_PREFIX": os.environ.get("EVOLUTION_INSTANCE_PREFIX") or "cc",
+              "EVOLUTION_WEBHOOK_TOKEN": os.environ.get("EVOLUTION_WEBHOOK_TOKEN") or "",
+              "EVOLUTION_WEBHOOK_EVENTS": os.environ.get("EVOLUTION_WEBHOOK_EVENTS") or "MESSAGES_UPSERT,MESSAGES_UPDATE,SEND_MESSAGE,CONNECTION_UPDATE",
+              "GEMINI_API_KEY": os.environ["GEMINI_API_KEY"],
+              "REDIS_PASSWORD": os.environ["REDIS_PASSWORD"],
+              "REDIS_QUEUE_PREFIX": "bull:production",
+              "REDIS_CACHE_PREFIX": "cc:production:cache",
+              "CACHE_DEFAULT_TTL_SECONDS": "60",
+              "WORKER_BILLING_CONCURRENCY": "5",
+              "WORKER_CALENDAR_CONCURRENCY": "5",
+              "WORKER_WHATSAPP_CONCURRENCY": "10",
+              "WORKER_NOTIFICATIONS_CONCURRENCY": "10",
+              "WORKER_AI_CONCURRENCY": "2",
+              "ASAAS_API_BASE_URL": "https://api.asaas.com/v3",
+              "ASAAS_API_KEY": os.environ["ASAAS_API_KEY"],
+              "ASAAS_WEBHOOK_TOKEN": os.environ["ASAAS_WEBHOOK_TOKEN"],
+              "GOOGLE_CALENDAR_CLIENT_ID": os.environ["GOOGLE_CALENDAR_CLIENT_ID"],
+              "GOOGLE_CALENDAR_CLIENT_SECRET": os.environ["GOOGLE_CALENDAR_CLIENT_SECRET"],
+              "GOOGLE_CALENDAR_WEBHOOK_TOKEN": os.environ["GOOGLE_CALENDAR_WEBHOOK_TOKEN"],
+              "CORTEXOS_API_LOG_LEVEL": "info",
+          }
+
+          output = Path(".deploy/production.env")
+          output.write_text("".join(f"{key}={quote(value)}\n" for key, value in values.items()), encoding="utf-8")
+          output.chmod(0o600)
+          PY
+
+      - name: Upload production env file
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          set +x
+          ssh -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "mkdir -p /opt/cliniccortex/env/backups && chmod 700 /opt/cliniccortex/env"
+          scp -P "$VPS_PORT" .deploy/production.env "$VPS_USER@$VPS_HOST:/opt/cliniccortex/env/.production.env.upload"
+          ssh -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" <<'REMOTE'
+          set -euo pipefail
+          env_file="/opt/cliniccortex/env/production.env"
+          upload_file="/opt/cliniccortex/env/.production.env.upload"
+          if [ -f "$env_file" ]; then
+            cp -p "$env_file" "/opt/cliniccortex/env/backups/production.env.$(date -u +%Y%m%d%H%M%S)"
+          fi
+          install -m 600 "$upload_file" "$env_file"
+          rm -f "$upload_file"
+          REMOTE
+          rm -f .deploy/production.env
+
+      - name: Sync release to VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          ssh -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "mkdir -p /opt/cliniccortex/apps/production"
+          rsync -az --delete \
+            --exclude ".git" \
+            --exclude ".env*" \
+            --exclude "node_modules" \
+            --exclude ".pnpm-home" \
+            -e "ssh -p $VPS_PORT" \
+            ./ "$VPS_USER@$VPS_HOST:/opt/cliniccortex/apps/production/"
+
+      - name: Upload verified CortexOS-API image
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          scp -P "$VPS_PORT" .deploy/medcortex-api-image.tar.gz "$VPS_USER@$VPS_HOST:/opt/cliniccortex/medcortex-api-production.tar.gz"
+          ssh -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "docker load < /opt/cliniccortex/medcortex-api-production.tar.gz && rm -f /opt/cliniccortex/medcortex-api-production.tar.gz"
+          rm -f .deploy/medcortex-api-image.tar.gz
+
+      - name: Deploy production stack
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          ssh -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" <<'REMOTE'
+          set -euo pipefail
+          cd /opt/cliniccortex/apps/production
+          test -s /opt/cliniccortex/env/production.env
+          docker network create cliniccortex-edge >/dev/null 2>&1 || true
+          docker compose --env-file /opt/cliniccortex/env/production.env -f deploy/hostinger/docker-compose.yml up -d --build
+          docker compose --env-file /opt/cliniccortex/env/production.env -f deploy/hostinger/docker-compose.yml exec -T medcortex-api wget -qO- http://127.0.0.1:3002/health >/dev/null
+          docker compose --env-file /opt/cliniccortex/env/production.env -f deploy/hostinger/docker-compose.yml exec -T medcortex-api wget -qO- http://127.0.0.1:3002/health/postgres >/dev/null
+          docker compose --env-file /opt/cliniccortex/env/production.env -f deploy/hostinger/docker-compose.yml exec -T medcortex-api wget -qO- http://127.0.0.1:3002/health/redis >/dev/null
+          docker compose --env-file /opt/cliniccortex/env/production.env -f deploy/hostinger/docker-compose.yml exec -T medcortex-api wget -qO- http://127.0.0.1:3002/health/queues >/dev/null
+          docker ps --format '{{.Names}}' | grep -qx cliniccortex-nginx-edge
+          docker exec cliniccortex-nginx-edge nginx -t
+          docker exec cliniccortex-nginx-edge nginx -s reload
+
+          curl -fk -H 'Host: cliniccortex.com.br' https://127.0.0.1/ >/dev/null
+          curl -fk -H 'Host: app.cliniccortex.com.br' https://127.0.0.1/ >/dev/null
+          redirect_headers="$(mktemp)"
+          curl -fkD "$redirect_headers" -o /dev/null -H 'Host: www.cliniccortex.com.br' https://127.0.0.1/
+          grep -iq '^location: https://cliniccortex.com.br/' "$redirect_headers"
+          rm -f "$redirect_headers"
+
+          api_headers="$(mktemp)"
+          curl -fkD "$api_headers" -o /dev/null -H 'Host: wa.cliniccortex.com.br' https://127.0.0.1/health
+          grep -iq '^cache-control: no-store' "$api_headers"
+          grep -iq '^x-request-id:' "$api_headers"
+          rm -f "$api_headers"
+
+          adm_status="$(curl -sk -o /dev/null -w '%{http_code}' -H 'Host: adm.cliniccortex.com.br' https://127.0.0.1/)"
+          test "$adm_status" = "404"
+          REMOTE

@@ -1,0 +1,4 @@
+name: cliniccortex-homolog-stack
+
+include:
+  - ./deploy/hostinger/docker-compose.yml

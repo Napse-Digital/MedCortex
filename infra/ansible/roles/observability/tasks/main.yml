@@ -1,0 +1,19 @@
+- name: Install logrotate package
+  ansible.builtin.apt:
+    name: logrotate
+    state: present
+    update_cache: true
+
+- name: Install ClinicCortex logrotate rule
+  ansible.builtin.copy:
+    dest: /etc/logrotate.d/cliniccortex
+    mode: "0644"
+    content: |
+      /opt/cliniccortex/logs/*.log /opt/cliniccortex/logs/workers/*.log {
+        daily
+        rotate 14
+        compress
+        missingok
+        notifempty
+        copytruncate
+      }

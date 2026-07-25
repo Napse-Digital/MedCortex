@@ -1,0 +1,131 @@
+name: Deploy Edge Homolog
+
+on:
+  workflow_dispatch:
+    inputs:
+      init_certificates:
+        description: "Emitir/reemitir certificados com Certbot"
+        required: true
+        type: boolean
+        default: false
+      certbot_staging:
+        description: "Usar CA staging do Let's Encrypt"
+        required: true
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-edge-homolog
+  cancel-in-progress: false
+
+jobs:
+  deploy-edge:
+    runs-on: ubuntu-latest
+    environment: edge-homolog
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate required GitHub secrets
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_PUBLIC_IP: ${{ secrets.VPS_PUBLIC_IP }}
+          ACME_EMAIL: ${{ secrets.ACME_EMAIL }}
+          INIT_CERTIFICATES: ${{ inputs.init_certificates }}
+        run: |
+          missing=0
+          for key in VPS_HOST VPS_PORT VPS_USER VPS_SSH_KEY VPS_PUBLIC_IP; do
+            if [ -z "${!key:-}" ]; then
+              echo "Missing required GitHub secret: $key" >&2
+              missing=1
+            fi
+          done
+          if [ "$INIT_CERTIFICATES" = "true" ] && [ -z "${ACME_EMAIL:-}" ]; then
+            echo "Missing required GitHub secret for certificate initialization: ACME_EMAIL" >&2
+            missing=1
+          fi
+          exit "$missing"
+
+      - name: Validate homolog DNS
+        env:
+          VPS_PUBLIC_IP: ${{ secrets.VPS_PUBLIC_IP }}
+        run: |
+          set -euo pipefail
+          for domain in hml-cliniccortex.com.br hml-app.cliniccortex.com.br wa-hml.cliniccortex.com.br; do
+            ips="$(getent ahostsv4 "$domain" | awk '{print $1}' | sort -u || true)"
+            if ! printf '%s\n' "$ips" | grep -Fx "$VPS_PUBLIC_IP" >/dev/null; then
+              echo "DNS for $domain does not resolve to VPS_PUBLIC_IP=$VPS_PUBLIC_IP" >&2
+              echo "Resolved IPs: ${ips:-<none>}" >&2
+              exit 1
+            fi
+          done
+
+      - name: Configure SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p "$VPS_PORT" "$VPS_HOST" >> ~/.ssh/known_hosts
+
+      - name: Sync edge config to VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          ssh -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "mkdir -p /opt/cliniccortex/edge /opt/cliniccortex/logs/nginx/production /opt/cliniccortex/logs/nginx/homolog /opt/cliniccortex/certbot/www /opt/cliniccortex/letsencrypt"
+          rsync -az --delete \
+            -e "ssh -p $VPS_PORT" \
+            deploy/nginx/ "$VPS_USER@$VPS_HOST:/opt/cliniccortex/edge/"
+
+      - name: Start or reload homolog edge and validate ACME path
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          INIT_CERTIFICATES: ${{ inputs.init_certificates }}
+          CERTBOT_STAGING: ${{ inputs.certbot_staging }}
+          ACME_EMAIL: ${{ secrets.ACME_EMAIL }}
+        run: |
+          ssh -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "INIT_CERTIFICATES='${INIT_CERTIFICATES}' CERTBOT_STAGING='${CERTBOT_STAGING}' CERTBOT_SCOPE='homolog' ACME_EMAIL='${ACME_EMAIL}' bash -s" <<'REMOTE'
+          set -euo pipefail
+          command -v docker >/dev/null
+          docker compose version >/dev/null
+          mkdir -p /opt/cliniccortex/edge /opt/cliniccortex/logs/nginx/production /opt/cliniccortex/logs/nginx/homolog /opt/cliniccortex/certbot/www /opt/cliniccortex/letsencrypt
+
+          legacy_proxy="$(docker ps --format '{{.Names}} {{.Ports}}' | awk '$1 != "cliniccortex-nginx-edge" && $0 ~ /(:80->|:443->)/ { print }')"
+          if [ -n "$legacy_proxy" ]; then
+            echo "Legacy proxy containers are still running and may hold ports 80/443:" >&2
+            echo "$legacy_proxy" >&2
+            echo "Stop them during the maintenance window before deploying nginx-edge." >&2
+            exit 1
+          fi
+
+          cd /opt/cliniccortex/edge
+          docker network create cliniccortex-edge >/dev/null 2>&1 || true
+          if [ "$INIT_CERTIFICATES" = "true" ]; then
+            ACME_EMAIL="${ACME_EMAIL:-infra@cliniccortex.com.br}" CERTBOT_STAGING="$CERTBOT_STAGING" CERTBOT_SCOPE="$CERTBOT_SCOPE" PROJECT_DIR=/opt/cliniccortex/edge COMPOSE_FILE=docker-compose.edge.yml sh init-letsencrypt.sh
+          else
+            docker compose -f docker-compose.edge.yml up -d nginx-edge
+            docker exec cliniccortex-nginx-edge nginx -t
+            docker exec cliniccortex-nginx-edge nginx -s reload
+          fi
+
+          challenge_file="/opt/cliniccortex/certbot/www/.well-known/acme-challenge/cliniccortex-edge-health.txt"
+          mkdir -p "$(dirname "$challenge_file")"
+          printf 'ok\n' > "$challenge_file"
+
+          for host in hml-cliniccortex.com.br hml-app.cliniccortex.com.br wa-hml.cliniccortex.com.br; do
+            curl -fsS -H "Host: $host" http://127.0.0.1/.well-known/acme-challenge/cliniccortex-edge-health.txt >/dev/null
+          done
+          curl -fsS -H 'Host: wa-hml.cliniccortex.com.br' http://127.0.0.1/health/proxy >/dev/null
+          curl -fsS http://wa-hml.cliniccortex.com.br/health/proxy >/dev/null
+          REMOTE

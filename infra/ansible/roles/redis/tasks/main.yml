@@ -1,0 +1,7 @@
+- name: Ensure Redis backup directory exists
+  ansible.builtin.file:
+    path: "{{ cliniccortex_root | default('/opt/cliniccortex') }}/backups/redis"
+    state: directory
+    owner: deploy
+    group: deploy
+    mode: "0750"

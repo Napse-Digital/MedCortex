@@ -1,0 +1,354 @@
+name: ${STACK_NAME:-cliniccortex-hostinger}
+
+services:
+  app:
+    container_name: cliniccortex-app-${COMPOSE_SUFFIX:-hml}
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+      target: runtime
+      args:
+        VITE_APP_ENV: ${VITE_APP_ENV}
+        VITE_PUBLIC_LANDING_ORIGIN: ${VITE_PUBLIC_LANDING_ORIGIN}
+        VITE_PUBLIC_APP_ORIGIN: ${VITE_PUBLIC_APP_ORIGIN}
+        VITE_INTERNAL_SERVICE_ORIGIN: ${VITE_INTERNAL_SERVICE_ORIGIN}
+    depends_on:
+      medcortex-api:
+        condition: service_healthy
+    cpus: "0.75"
+    restart: unless-stopped
+    networks:
+      default:
+      edge:
+        aliases:
+          - app-${COMPOSE_SUFFIX:-hml}
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null || exit 1" ]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  migrate:
+    container_name: cliniccortex-migrate-${COMPOSE_SUFFIX:-hml}
+    image: ${CORTEXOS_API_IMAGE:?CORTEXOS_API_IMAGE is required}
+    command: ["pnpm", "api:migrate"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER is required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB is required}
+      DATABASE_SSL: ${DATABASE_SSL:-false}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  medcortex-api:
+    container_name: cliniccortex-medcortex-api-${COMPOSE_SUFFIX:-hml}
+    image: ${CORTEXOS_API_IMAGE:?CORTEXOS_API_IMAGE is required}
+    environment:
+      APP_ENV: ${APP_ENV}
+      DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER is required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB is required}
+      DATABASE_SSL: ${DATABASE_SSL:-false}
+      AUTH_BOOTSTRAP_TOKEN: ${AUTH_BOOTSTRAP_TOKEN:?AUTH_BOOTSTRAP_TOKEN is required}
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-cliniccortex_session}
+      CSRF_COOKIE_NAME: ${CSRF_COOKIE_NAME:-cliniccortex_csrf}
+      SMTP_HOST: ${SMTP_HOST:?SMTP_HOST is required}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:?SMTP_USER is required}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?SMTP_PASSWORD is required}
+      EMAIL_FROM: ${EMAIL_FROM:?EMAIL_FROM is required}
+      PUBLIC_LANDING_ORIGIN: ${VITE_PUBLIC_LANDING_ORIGIN}
+      PUBLIC_APP_ORIGIN: ${VITE_PUBLIC_APP_ORIGIN}
+      PUBLIC_WA_ORIGIN: ${VITE_INTERNAL_SERVICE_ORIGIN}
+      META_APP_ID: ${META_APP_ID}
+      META_APP_SECRET: ${META_APP_SECRET}
+      META_GRAPH_VERSION: ${META_GRAPH_VERSION:-v23.0}
+      META_EMBEDDED_SIGNUP_CONFIG_ID: ${META_EMBEDDED_SIGNUP_CONFIG_ID}
+      META_EMBEDDED_SIGNUP_REDIRECT_URI: ${META_EMBEDDED_SIGNUP_REDIRECT_URI}
+      META_EMBEDDED_SIGNUP_SCOPES: ${META_EMBEDDED_SIGNUP_SCOPES:-}
+      META_WEBHOOK_VERIFY_TOKEN: ${META_WEBHOOK_VERIFY_TOKEN}
+      META_WEBHOOK_APP_SECRET: ${META_WEBHOOK_APP_SECRET}
+      WHATSAPP_TOKEN_ENCRYPTION_KEY: ${WHATSAPP_TOKEN_ENCRYPTION_KEY}
+      WHATSAPP_ENABLE_WORKERS: ${WHATSAPP_ENABLE_WORKERS:-false}
+      WHATSAPP_ENABLE_AGENT: ${WHATSAPP_ENABLE_AGENT:-false}
+      WHATSAPP_DRAIN_TOKEN: ${WHATSAPP_DRAIN_TOKEN:-}
+      WHATSAPP_DRAIN_BATCH_SIZE: ${WHATSAPP_DRAIN_BATCH_SIZE:-10}
+      WHATSAPP_AGENT_HISTORY_LIMIT: ${WHATSAPP_AGENT_HISTORY_LIMIT:-16}
+      WHATSAPP_AGENT_MODEL: ${WHATSAPP_AGENT_MODEL:-}
+      WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER:-meta}
+      EVOLUTION_API_BASE_URL: ${EVOLUTION_API_BASE_URL:-}
+      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY:-}
+      EVOLUTION_INSTANCE_PREFIX: ${EVOLUTION_INSTANCE_PREFIX:-cc}
+      EVOLUTION_WEBHOOK_TOKEN: ${EVOLUTION_WEBHOOK_TOKEN:-}
+      EVOLUTION_WEBHOOK_EVENTS: ${EVOLUTION_WEBHOOK_EVENTS:-MESSAGES_UPSERT,MESSAGES_UPDATE,SEND_MESSAGE,CONNECTION_UPDATE}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379
+      REDIS_QUEUE_PREFIX: ${REDIS_QUEUE_PREFIX:?REDIS_QUEUE_PREFIX is required}
+      REDIS_CACHE_PREFIX: ${REDIS_CACHE_PREFIX:?REDIS_CACHE_PREFIX is required}
+      CACHE_DEFAULT_TTL_SECONDS: ${CACHE_DEFAULT_TTL_SECONDS:-60}
+      ASAAS_API_BASE_URL: ${ASAAS_API_BASE_URL:-https://api.asaas.com/v3}
+      ASAAS_API_KEY: ${ASAAS_API_KEY:-}
+      ASAAS_WEBHOOK_TOKEN: ${ASAAS_WEBHOOK_TOKEN:-}
+      GOOGLE_CALENDAR_CLIENT_ID: ${GOOGLE_CALENDAR_CLIENT_ID:-}
+      GOOGLE_CALENDAR_CLIENT_SECRET: ${GOOGLE_CALENDAR_CLIENT_SECRET:-}
+      GOOGLE_CALENDAR_WEBHOOK_TOKEN: ${GOOGLE_CALENDAR_WEBHOOK_TOKEN:-}
+      CORTEXOS_API_PORT: 3002
+      CORTEXOS_API_LOG_LEVEL: ${CORTEXOS_API_LOG_LEVEL:-info}
+    depends_on:
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    expose:
+      - "3002"
+    cpus: "1.00"
+    restart: unless-stopped
+    networks:
+      default:
+      edge:
+        aliases:
+          - medcortex-api-${COMPOSE_SUFFIX:-hml}
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -qO- http://127.0.0.1:3002/health >/dev/null || exit 1" ]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  worker-billing:
+    container_name: cliniccortex-worker-billing-${COMPOSE_SUFFIX:-hml}
+    image: ${CORTEXOS_API_IMAGE:?CORTEXOS_API_IMAGE is required}
+    command: ["pnpm", "api:worker"]
+    environment:
+      APP_ENV: ${APP_ENV}
+      DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER is required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB is required}
+      DATABASE_SSL: ${DATABASE_SSL:-false}
+      PUBLIC_LANDING_ORIGIN: ${VITE_PUBLIC_LANDING_ORIGIN}
+      PUBLIC_APP_ORIGIN: ${VITE_PUBLIC_APP_ORIGIN}
+      PUBLIC_WA_ORIGIN: ${VITE_INTERNAL_SERVICE_ORIGIN}
+      META_APP_ID: ${META_APP_ID}
+      META_APP_SECRET: ${META_APP_SECRET}
+      META_GRAPH_VERSION: ${META_GRAPH_VERSION:-v23.0}
+      META_EMBEDDED_SIGNUP_CONFIG_ID: ${META_EMBEDDED_SIGNUP_CONFIG_ID}
+      META_EMBEDDED_SIGNUP_REDIRECT_URI: ${META_EMBEDDED_SIGNUP_REDIRECT_URI}
+      META_EMBEDDED_SIGNUP_SCOPES: ${META_EMBEDDED_SIGNUP_SCOPES:-}
+      META_WEBHOOK_VERIFY_TOKEN: ${META_WEBHOOK_VERIFY_TOKEN}
+      META_WEBHOOK_APP_SECRET: ${META_WEBHOOK_APP_SECRET}
+      WHATSAPP_TOKEN_ENCRYPTION_KEY: ${WHATSAPP_TOKEN_ENCRYPTION_KEY}
+      WHATSAPP_ENABLE_WORKERS: ${WHATSAPP_ENABLE_WORKERS:-false}
+      WHATSAPP_ENABLE_AGENT: ${WHATSAPP_ENABLE_AGENT:-false}
+      WHATSAPP_DRAIN_TOKEN: ${WHATSAPP_DRAIN_TOKEN:-}
+      WHATSAPP_DRAIN_BATCH_SIZE: ${WHATSAPP_DRAIN_BATCH_SIZE:-10}
+      WHATSAPP_AGENT_HISTORY_LIMIT: ${WHATSAPP_AGENT_HISTORY_LIMIT:-16}
+      WHATSAPP_AGENT_MODEL: ${WHATSAPP_AGENT_MODEL:-}
+      WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER:-meta}
+      EVOLUTION_API_BASE_URL: ${EVOLUTION_API_BASE_URL:-}
+      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY:-}
+      EVOLUTION_INSTANCE_PREFIX: ${EVOLUTION_INSTANCE_PREFIX:-cc}
+      EVOLUTION_WEBHOOK_TOKEN: ${EVOLUTION_WEBHOOK_TOKEN:-}
+      EVOLUTION_WEBHOOK_EVENTS: ${EVOLUTION_WEBHOOK_EVENTS:-MESSAGES_UPSERT,MESSAGES_UPDATE,SEND_MESSAGE,CONNECTION_UPDATE}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379
+      REDIS_QUEUE_PREFIX: ${REDIS_QUEUE_PREFIX:?REDIS_QUEUE_PREFIX is required}
+      REDIS_CACHE_PREFIX: ${REDIS_CACHE_PREFIX:?REDIS_CACHE_PREFIX is required}
+      WORKER_ROLE: billing
+      WORKER_BILLING_CONCURRENCY: ${WORKER_BILLING_CONCURRENCY:-5}
+      WORKER_CALENDAR_CONCURRENCY: ${WORKER_CALENDAR_CONCURRENCY:-5}
+      WORKER_WHATSAPP_CONCURRENCY: ${WORKER_WHATSAPP_CONCURRENCY:-10}
+      WORKER_NOTIFICATIONS_CONCURRENCY: ${WORKER_NOTIFICATIONS_CONCURRENCY:-10}
+      WORKER_AI_CONCURRENCY: ${WORKER_AI_CONCURRENCY:-2}
+      ASAAS_API_BASE_URL: ${ASAAS_API_BASE_URL:-https://api.asaas.com/v3}
+      ASAAS_API_KEY: ${ASAAS_API_KEY:-}
+      ASAAS_WEBHOOK_TOKEN: ${ASAAS_WEBHOOK_TOKEN:-}
+      GOOGLE_CALENDAR_CLIENT_ID: ${GOOGLE_CALENDAR_CLIENT_ID:-}
+      GOOGLE_CALENDAR_CLIENT_SECRET: ${GOOGLE_CALENDAR_CLIENT_SECRET:-}
+      GOOGLE_CALENDAR_WEBHOOK_TOKEN: ${GOOGLE_CALENDAR_WEBHOOK_TOKEN:-}
+      CORTEXOS_API_LOG_LEVEL: ${CORTEXOS_API_LOG_LEVEL:-info}
+    depends_on:
+      redis:
+        condition: service_healthy
+      medcortex-api:
+        condition: service_healthy
+    cpus: "0.50"
+    restart: unless-stopped
+
+  worker-calendar:
+    container_name: cliniccortex-worker-calendar-${COMPOSE_SUFFIX:-hml}
+    image: ${CORTEXOS_API_IMAGE:?CORTEXOS_API_IMAGE is required}
+    command: ["pnpm", "api:worker"]
+    environment:
+      APP_ENV: ${APP_ENV}
+      DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER is required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB is required}
+      DATABASE_SSL: ${DATABASE_SSL:-false}
+      PUBLIC_LANDING_ORIGIN: ${VITE_PUBLIC_LANDING_ORIGIN}
+      PUBLIC_APP_ORIGIN: ${VITE_PUBLIC_APP_ORIGIN}
+      PUBLIC_WA_ORIGIN: ${VITE_INTERNAL_SERVICE_ORIGIN}
+      WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER:-meta}
+      EVOLUTION_API_BASE_URL: ${EVOLUTION_API_BASE_URL:-}
+      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY:-}
+      EVOLUTION_INSTANCE_PREFIX: ${EVOLUTION_INSTANCE_PREFIX:-cc}
+      EVOLUTION_WEBHOOK_TOKEN: ${EVOLUTION_WEBHOOK_TOKEN:-}
+      EVOLUTION_WEBHOOK_EVENTS: ${EVOLUTION_WEBHOOK_EVENTS:-MESSAGES_UPSERT,MESSAGES_UPDATE,SEND_MESSAGE,CONNECTION_UPDATE}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379
+      REDIS_QUEUE_PREFIX: ${REDIS_QUEUE_PREFIX:?REDIS_QUEUE_PREFIX is required}
+      REDIS_CACHE_PREFIX: ${REDIS_CACHE_PREFIX:?REDIS_CACHE_PREFIX is required}
+      WORKER_ROLE: calendar
+      CORTEXOS_API_LOG_LEVEL: ${CORTEXOS_API_LOG_LEVEL:-info}
+    depends_on:
+      redis:
+        condition: service_healthy
+      medcortex-api:
+        condition: service_healthy
+    cpus: "0.50"
+    restart: unless-stopped
+
+  worker-whatsapp:
+    container_name: cliniccortex-worker-whatsapp-${COMPOSE_SUFFIX:-hml}
+    image: ${CORTEXOS_API_IMAGE:?CORTEXOS_API_IMAGE is required}
+    command: ["pnpm", "api:worker"]
+    environment:
+      APP_ENV: ${APP_ENV}
+      DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER is required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB is required}
+      DATABASE_SSL: ${DATABASE_SSL:-false}
+      PUBLIC_LANDING_ORIGIN: ${VITE_PUBLIC_LANDING_ORIGIN}
+      PUBLIC_APP_ORIGIN: ${VITE_PUBLIC_APP_ORIGIN}
+      PUBLIC_WA_ORIGIN: ${VITE_INTERNAL_SERVICE_ORIGIN}
+      WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER:-meta}
+      EVOLUTION_API_BASE_URL: ${EVOLUTION_API_BASE_URL:-}
+      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY:-}
+      EVOLUTION_INSTANCE_PREFIX: ${EVOLUTION_INSTANCE_PREFIX:-cc}
+      EVOLUTION_WEBHOOK_TOKEN: ${EVOLUTION_WEBHOOK_TOKEN:-}
+      EVOLUTION_WEBHOOK_EVENTS: ${EVOLUTION_WEBHOOK_EVENTS:-MESSAGES_UPSERT,MESSAGES_UPDATE,SEND_MESSAGE,CONNECTION_UPDATE}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379
+      REDIS_QUEUE_PREFIX: ${REDIS_QUEUE_PREFIX:?REDIS_QUEUE_PREFIX is required}
+      REDIS_CACHE_PREFIX: ${REDIS_CACHE_PREFIX:?REDIS_CACHE_PREFIX is required}
+      WORKER_ROLE: whatsapp
+      WORKER_WHATSAPP_CONCURRENCY: ${WORKER_WHATSAPP_CONCURRENCY:-10}
+      CORTEXOS_API_LOG_LEVEL: ${CORTEXOS_API_LOG_LEVEL:-info}
+    depends_on:
+      redis:
+        condition: service_healthy
+      medcortex-api:
+        condition: service_healthy
+    cpus: "0.75"
+    restart: unless-stopped
+
+  worker-notifications:
+    container_name: cliniccortex-worker-notifications-${COMPOSE_SUFFIX:-hml}
+    image: ${CORTEXOS_API_IMAGE:?CORTEXOS_API_IMAGE is required}
+    command: ["pnpm", "api:worker"]
+    environment:
+      APP_ENV: ${APP_ENV}
+      DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER is required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB is required}
+      DATABASE_SSL: ${DATABASE_SSL:-false}
+      PUBLIC_LANDING_ORIGIN: ${VITE_PUBLIC_LANDING_ORIGIN}
+      PUBLIC_APP_ORIGIN: ${VITE_PUBLIC_APP_ORIGIN}
+      PUBLIC_WA_ORIGIN: ${VITE_INTERNAL_SERVICE_ORIGIN}
+      WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER:-meta}
+      EVOLUTION_API_BASE_URL: ${EVOLUTION_API_BASE_URL:-}
+      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY:-}
+      EVOLUTION_INSTANCE_PREFIX: ${EVOLUTION_INSTANCE_PREFIX:-cc}
+      EVOLUTION_WEBHOOK_TOKEN: ${EVOLUTION_WEBHOOK_TOKEN:-}
+      EVOLUTION_WEBHOOK_EVENTS: ${EVOLUTION_WEBHOOK_EVENTS:-MESSAGES_UPSERT,MESSAGES_UPDATE,SEND_MESSAGE,CONNECTION_UPDATE}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379
+      REDIS_QUEUE_PREFIX: ${REDIS_QUEUE_PREFIX:?REDIS_QUEUE_PREFIX is required}
+      REDIS_CACHE_PREFIX: ${REDIS_CACHE_PREFIX:?REDIS_CACHE_PREFIX is required}
+      WORKER_ROLE: notifications
+      WORKER_NOTIFICATIONS_CONCURRENCY: ${WORKER_NOTIFICATIONS_CONCURRENCY:-10}
+      CORTEXOS_API_LOG_LEVEL: ${CORTEXOS_API_LOG_LEVEL:-info}
+    depends_on:
+      redis:
+        condition: service_healthy
+      medcortex-api:
+        condition: service_healthy
+    cpus: "0.50"
+    restart: unless-stopped
+
+  worker-ai:
+    container_name: cliniccortex-worker-ai-${COMPOSE_SUFFIX:-hml}
+    image: ${CORTEXOS_API_IMAGE:?CORTEXOS_API_IMAGE is required}
+    command: ["pnpm", "api:worker"]
+    environment:
+      APP_ENV: ${APP_ENV}
+      DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER is required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB is required}
+      DATABASE_SSL: ${DATABASE_SSL:-false}
+      PUBLIC_LANDING_ORIGIN: ${VITE_PUBLIC_LANDING_ORIGIN}
+      PUBLIC_APP_ORIGIN: ${VITE_PUBLIC_APP_ORIGIN}
+      PUBLIC_WA_ORIGIN: ${VITE_INTERNAL_SERVICE_ORIGIN}
+      WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER:-meta}
+      EVOLUTION_API_BASE_URL: ${EVOLUTION_API_BASE_URL:-}
+      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY:-}
+      EVOLUTION_INSTANCE_PREFIX: ${EVOLUTION_INSTANCE_PREFIX:-cc}
+      EVOLUTION_WEBHOOK_TOKEN: ${EVOLUTION_WEBHOOK_TOKEN:-}
+      EVOLUTION_WEBHOOK_EVENTS: ${EVOLUTION_WEBHOOK_EVENTS:-MESSAGES_UPSERT,MESSAGES_UPDATE,SEND_MESSAGE,CONNECTION_UPDATE}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379
+      REDIS_QUEUE_PREFIX: ${REDIS_QUEUE_PREFIX:?REDIS_QUEUE_PREFIX is required}
+      REDIS_CACHE_PREFIX: ${REDIS_CACHE_PREFIX:?REDIS_CACHE_PREFIX is required}
+      WORKER_ROLE: ai
+      WORKER_AI_CONCURRENCY: ${WORKER_AI_CONCURRENCY:-2}
+      CORTEXOS_API_LOG_LEVEL: ${CORTEXOS_API_LOG_LEVEL:-info}
+    depends_on:
+      redis:
+        condition: service_healthy
+      medcortex-api:
+        condition: service_healthy
+    cpus: "1.00"
+    restart: unless-stopped
+
+  postgres:
+    container_name: cliniccortex-postgres-${COMPOSE_SUFFIX:-hml}
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    cpus: "0.75"
+    restart: unless-stopped
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    container_name: cliniccortex-redis-${COMPOSE_SUFFIX:-hml}
+    image: redis:7-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--appendfsync",
+        "everysec",
+        "--maxmemory-policy",
+        "noeviction",
+        "--requirepass",
+        "${REDIS_PASSWORD:?REDIS_PASSWORD is required}",
+      ]
+    cpus: "0.50"
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "redis-cli -a \"$${REDIS_PASSWORD}\" ping | grep PONG",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  redis_data:
+  postgres_data:
+
+networks:
+  edge:
+    external: true
+    name: ${EDGE_NETWORK_NAME:-cliniccortex-edge}

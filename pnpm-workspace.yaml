@@ -1,0 +1,15 @@
+packages:
+  - "packages/*"
+
+allowBuilds:
+  '@nestjs/core': set this to true or false
+  '@tailwindcss/oxide': set this to true or false
+  argon2: set this to true or false
+  esbuild: set this to true or false
+  msgpackr-extract: set this to true or false
+
+onlyBuiltDependencies:
+  - argon2
+
+overrides:
+  tailwindcss>nanoid: 3.3.7

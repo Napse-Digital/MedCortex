@@ -1,0 +1,14 @@
+- name: Bootstrap ClinicCortex VPS
+  hosts: all
+  become: true
+  vars:
+    cliniccortex_root: "{{ cliniccortex_root | default('/opt/cliniccortex') }}"
+  roles:
+    - docker
+    - firewall
+    - medcortex-api
+    - workers
+    - redis
+    - nginx
+    - observability
+    - backup

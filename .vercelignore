@@ -1,0 +1,11 @@
+.env
+.env.*
+.git
+.gitignore
+.vercel
+node_modules
+dist
+coverage
+apps/medcortex-api/dist
+apps/medcortex-web/dist
+packages/cortexos-contracts/dist

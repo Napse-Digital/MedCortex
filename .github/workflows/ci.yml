@@ -1,0 +1,183 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+      - homolog
+  push:
+    branches:
+      - main
+      - homolog
+      - "feature/**"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: cliniccortex_ci
+          POSTGRES_USER: cliniccortex_ci
+          POSTGRES_PASSWORD: ci-postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cliniccortex_ci -d cliniccortex_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Guard against committed env files
+        run: |
+          forbidden="$(git ls-files -- '.env' '.env.local' '.env.homolog' '.env.production')"
+          if [ -n "$forbidden" ]; then
+            echo "Forbidden environment files are tracked:" >&2
+            echo "$forbidden" >&2
+            exit 1
+          fi
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.4.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck frontend
+        run: pnpm check
+
+      - name: Typecheck CortexOS API
+        run: pnpm check:api
+
+      - name: Test CortexOS ports and provider adapters
+        run: pnpm test:api
+
+      - name: Validate PostgreSQL migrations and homolog seeds
+        env:
+          DATABASE_URL: postgresql://cliniccortex_ci:ci-postgres@127.0.0.1:5432/cliniccortex_ci
+          DATABASE_SSL: "false"
+        run: |
+          pnpm api:build
+          pnpm api:migrate
+          pnpm api:seed
+          node --input-type=module - <<'NODE'
+          import pg from "pg";
+          const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+          await client.connect();
+          const result = await client.query("select count(*)::int as users from users");
+          await client.end();
+          if (result.rows[0].users < 2) throw new Error("Homolog seed users were not created.");
+          NODE
+
+      - name: Guard runtime against Supabase
+        run: |
+          if rg -n -i --glob '!ci.yml' '(supabase|vite_supabase|@supabase)' src apps/medcortex-api/src Dockerfile apps/medcortex-api/Dockerfile vite.config.ts package.json pnpm-lock.yaml README.whatsapp.md docker-compose.yml docker-compose.homolog.yml docker-compose.production.yml deploy/hostinger infra/env-contracts .github/workflows; then
+            echo "Supabase executable/runtime reference found." >&2
+            exit 1
+          fi
+
+      - name: Build frontend and guard published bundle
+        env:
+          VITE_APP_ENV: homolog
+          VITE_PUBLIC_LANDING_ORIGIN: https://hml-cliniccortex.com.br
+          VITE_PUBLIC_APP_ORIGIN: https://hml-app.cliniccortex.com.br
+          VITE_INTERNAL_SERVICE_ORIGIN: https://wa-hml.cliniccortex.com.br
+        run: |
+          pnpm build:homolog
+          if rg -n -i 'supabase|vite_supabase|@supabase' dist/public; then
+            echo "Supabase reference found in frontend bundle." >&2
+            exit 1
+          fi
+
+      - name: Validate API runtime image and Argon2id smoke
+        run: docker build --target runtime -f apps/medcortex-api/Dockerfile -t cliniccortex-api-ci .
+
+      - name: Create CI env files
+        run: |
+          cat > .ci.env.homolog <<'EOF'
+          STACK_NAME=cliniccortex-ci-homolog
+          COMPOSE_SUFFIX=hml
+          CORTEXOS_API_IMAGE=cliniccortex-api-ci
+          VITE_APP_ENV=homolog
+          APP_ENV=homolog
+          VITE_PUBLIC_LANDING_ORIGIN=https://hml-cliniccortex.com.br
+          VITE_PUBLIC_APP_ORIGIN=https://hml-app.cliniccortex.com.br
+          VITE_INTERNAL_SERVICE_ORIGIN=https://wa-hml.cliniccortex.com.br
+          POSTGRES_DB=cliniccortex_hml
+          POSTGRES_USER=cliniccortex_hml
+          POSTGRES_PASSWORD=ci-postgres-hml
+          AUTH_BOOTSTRAP_TOKEN=ci-bootstrap-hml
+          SMTP_HOST=smtp.example.test
+          SMTP_USER=ci-smtp
+          SMTP_PASSWORD=ci-smtp-pass
+          EMAIL_FROM=noreply@example.test
+          REDIS_PASSWORD=ci-redis
+          REDIS_QUEUE_PREFIX=bull:homolog
+          REDIS_CACHE_PREFIX=cc:homolog:cache
+          EOF
+
+          cat > .ci.env.production <<'EOF'
+          STACK_NAME=cliniccortex-ci-production
+          COMPOSE_SUFFIX=prd
+          CORTEXOS_API_IMAGE=cliniccortex-api-ci
+          VITE_APP_ENV=production
+          APP_ENV=production
+          VITE_PUBLIC_LANDING_ORIGIN=https://cliniccortex.com.br
+          VITE_PUBLIC_APP_ORIGIN=https://app.cliniccortex.com.br
+          VITE_INTERNAL_SERVICE_ORIGIN=https://wa.cliniccortex.com.br
+          POSTGRES_DB=cliniccortex_prd
+          POSTGRES_USER=cliniccortex_prd
+          POSTGRES_PASSWORD=ci-postgres-prd
+          AUTH_BOOTSTRAP_TOKEN=ci-bootstrap-prd
+          SMTP_HOST=smtp.example.test
+          SMTP_USER=ci-smtp
+          SMTP_PASSWORD=ci-smtp-pass
+          EMAIL_FROM=noreply@example.test
+          REDIS_PASSWORD=ci-redis
+          REDIS_QUEUE_PREFIX=bull:production
+          REDIS_CACHE_PREFIX=cc:production:cache
+          EOF
+
+      - name: Validate app compose
+        run: |
+          docker compose --env-file .ci.env.homolog -f deploy/hostinger/docker-compose.yml config --quiet
+          docker compose --env-file .ci.env.production -f deploy/hostinger/docker-compose.yml config --quiet
+
+      - name: Validate edge compose
+        run: docker compose -f deploy/nginx/docker-compose.edge.yml config --quiet
+
+      - name: Validate Nginx config
+        run: |
+          mkdir -p .tmp/letsencrypt/live/cliniccortex-production
+          mkdir -p .tmp/letsencrypt/live/cliniccortex-homolog
+          mkdir -p .tmp/certbot
+          mkdir -p .tmp/nginx-logs/production .tmp/nginx-logs/homolog
+          openssl req -x509 -nodes -newkey rsa:2048 -days 1 \
+            -keyout .tmp/letsencrypt/live/cliniccortex-production/privkey.pem \
+            -out .tmp/letsencrypt/live/cliniccortex-production/fullchain.pem \
+            -subj "/CN=cliniccortex.com.br"
+          openssl req -x509 -nodes -newkey rsa:2048 -days 1 \
+            -keyout .tmp/letsencrypt/live/cliniccortex-homolog/privkey.pem \
+            -out .tmp/letsencrypt/live/cliniccortex-homolog/fullchain.pem \
+            -subj "/CN=hml-cliniccortex.com.br"
+          docker run --rm \
+            -v "$PWD/deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" \
+            -v "$PWD/deploy/nginx/conf.d:/etc/nginx/conf.d:ro" \
+            -v "$PWD/deploy/nginx/snippets:/etc/nginx/snippets:ro" \
+            -v "$PWD/deploy/nginx/html:/usr/share/nginx/html:ro" \
+            -v "$PWD/.tmp/certbot:/var/www/certbot" \
+            -v "$PWD/.tmp/letsencrypt:/etc/letsencrypt" \
+            -v "$PWD/.tmp/nginx-logs:/var/log/nginx" \
+            nginx:1.27-alpine nginx -t

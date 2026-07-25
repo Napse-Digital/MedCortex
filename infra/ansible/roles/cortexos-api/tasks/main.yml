@@ -1,0 +1,13 @@
+- name: Ensure CortexOS application directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: deploy
+    group: deploy
+    mode: "0750"
+  loop:
+    - "{{ cliniccortex_root | default('/opt/cliniccortex') }}"
+    - "{{ cliniccortex_root | default('/opt/cliniccortex') }}/app"
+    - "{{ cliniccortex_root | default('/opt/cliniccortex') }}/env"
+    - "{{ cliniccortex_root | default('/opt/cliniccortex') }}/releases"
+    - "{{ cliniccortex_root | default('/opt/cliniccortex') }}/logs"

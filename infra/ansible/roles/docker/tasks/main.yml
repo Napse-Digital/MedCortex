@@ -1,0 +1,25 @@
+- name: Install Docker runtime packages
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+      - git
+      - docker.io
+      - docker-compose-plugin
+    state: present
+    update_cache: true
+
+- name: Ensure deploy group exists
+  ansible.builtin.group:
+    name: deploy
+    state: present
+
+- name: Ensure deploy user exists
+  ansible.builtin.user:
+    name: deploy
+    groups:
+      - deploy
+      - docker
+    append: true
+    shell: /bin/bash
+    create_home: true

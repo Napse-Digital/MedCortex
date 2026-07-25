@@ -1,0 +1,7 @@
+- name: Ensure worker log directory exists
+  ansible.builtin.file:
+    path: "{{ cliniccortex_root | default('/opt/cliniccortex') }}/logs/workers"
+    state: directory
+    owner: deploy
+    group: deploy
+    mode: "0750"

@@ -1,0 +1,40 @@
+- name: Deploy ClinicCortex stack
+  hosts: all
+  become: true
+  vars:
+    cliniccortex_root: "{{ cliniccortex_root | default('/opt/cliniccortex') }}"
+    cliniccortex_env: "{{ cliniccortex_env | default('homolog') }}"
+    release_dir: "{{ cliniccortex_root }}/apps/{{ cliniccortex_env }}"
+    compose_file: "{{ release_dir }}/deploy/hostinger/docker-compose.yml"
+    env_file: "{{ cliniccortex_root }}/env/{{ cliniccortex_env }}.env"
+  tasks:
+    - name: Ensure env file exists outside git-managed release
+      ansible.builtin.stat:
+        path: "{{ env_file }}"
+      register: env_file_stat
+
+    - name: Fail when env file is missing
+      ansible.builtin.fail:
+        msg: "Missing {{ env_file }}. Create it manually with chmod 600 before deploying."
+      when: not env_file_stat.stat.exists
+
+    - name: Enforce env file permissions
+      ansible.builtin.file:
+        path: "{{ env_file }}"
+        owner: deploy
+        group: deploy
+        mode: "0600"
+
+    - name: Ensure shared Docker edge network exists
+      ansible.builtin.command: docker network create cliniccortex-edge
+      register: edge_network_create
+      changed_when: edge_network_create.rc == 0
+      failed_when:
+        - edge_network_create.rc != 0
+        - "'already exists' not in edge_network_create.stderr"
+
+    - name: Start ClinicCortex stack
+      ansible.builtin.command:
+        cmd: "docker compose --env-file {{ env_file }} -f {{ compose_file }} up -d --build"
+        chdir: "{{ release_dir }}"
+      changed_when: true

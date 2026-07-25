@@ -1,0 +1,49 @@
+- name: Ensure Nginx edge directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: deploy
+    group: deploy
+    mode: "0750"
+  loop:
+    - "{{ cliniccortex_root | default('/opt/cliniccortex') }}/edge"
+    - "{{ cliniccortex_root | default('/opt/cliniccortex') }}/logs/nginx"
+    - "{{ cliniccortex_root | default('/opt/cliniccortex') }}/logs/nginx/production"
+    - "{{ cliniccortex_root | default('/opt/cliniccortex') }}/logs/nginx/homolog"
+    - "{{ cliniccortex_root | default('/opt/cliniccortex') }}/certbot"
+    - "{{ cliniccortex_root | default('/opt/cliniccortex') }}/certbot/www"
+    - "{{ cliniccortex_root | default('/opt/cliniccortex') }}/letsencrypt"
+
+- name: Ensure shared Docker edge network exists
+  ansible.builtin.command: docker network create cliniccortex-edge
+  register: edge_network_create
+  changed_when: edge_network_create.rc == 0
+  failed_when:
+    - edge_network_create.rc != 0
+    - "'already exists' not in edge_network_create.stderr"
+
+- name: Configure Nginx logrotate
+  ansible.builtin.copy:
+    dest: /etc/logrotate.d/cliniccortex-nginx
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      /opt/cliniccortex/logs/nginx/*.log
+      /opt/cliniccortex/logs/nginx/*/*.log {
+          daily
+          rotate 14
+          missingok
+          notifempty
+          compress
+          delaycompress
+          copytruncate
+      }
+
+- name: Configure Certbot renewal cron
+  ansible.builtin.cron:
+    name: ClinicCortex Certbot renew
+    user: deploy
+    minute: "17"
+    hour: "3,15"
+    job: "cd {{ cliniccortex_edge_dir | default((cliniccortex_root | default('/opt/cliniccortex')) ~ '/edge') }} && docker compose -f docker-compose.edge.yml run --rm certbot renew --webroot -w /var/www/certbot --quiet && docker exec cliniccortex-nginx-edge nginx -s reload"
