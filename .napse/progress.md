@@ -16,7 +16,18 @@ Atualizado em 2026-07-25 por Codex, com solicitação de apoio ao
 - O bundle antigo não possui proveniência aprovada e não deve ser restaurado.
 - Git novo em `main`, com commit raiz auditado `3def7b3` e tag anotada
   `baseline-v1-audit` apontando para o mesmo commit.
-- Tarefas 0.1 e 0.2 concluídas; tarefa atual: 0.3.
+- Remote privado oficial: `https://github.com/Napse-Digital/MedCortex.git`.
+  `main`, `homolog` e a tag `baseline-v1-audit` foram verificadas no destino.
+- `CODEOWNERS` e template de PR estão no commit `5364022`.
+- Regras clássicas de `main` e `homolog` foram configuradas com PR obrigatório,
+  aprovação, check `validate`, branch atualizada, conversas resolvidas, histórico
+  linear, sem bypass administrativo, force-push ou deleção.
+- O GitHub marca ambas como `Not enforced`: a organização `Napse-Digital` está
+  em um plano que exige upgrade para Team/Enterprise para aplicar proteção em
+  repositório privado. A tarefa 0.3 permanece aberta por esse bloqueio externo.
+- As primeiras execuções remotas de CI/deploy falharam; a correção pertence aos
+  gates 0.5–0.7 e não deve ser mascarada.
+- Tarefas 0.1 e 0.2 concluídas; tarefa atual continua sendo 0.3.
 - Checks conhecidos: typecheck web/API, 8 testes API e build web passaram; E2E
   e cobertura de segurança continuam insuficientes.
 - OAuth Google server-side pertence à v1; tokens não entram em JWT/browser e a
@@ -31,7 +42,8 @@ next_execution:
   owner: "Codex, com apoio local do llama-3.3-70b-instruct"
   change: "medcortex-v1-production-scope"
   task: "0.3"
-  mission: "Criar remote privado, homolog, arquivos de governança e proteção das branches."
+  mission: "Ativar e confirmar enforcement das proteções no remote privado da Napse."
+  blocker: "GitHub exige Team/Enterprise para proteger branches deste repositório privado."
   gates:
     - "remote pertence à conta/organização correta e é privado"
     - "main e homolog existem no remote"
@@ -47,5 +59,5 @@ next_execution:
     endpoint: "http://127.0.0.1:1234"
     use: "leitura, classificação, resumo e registros simples/médios"
     supervision: "toda saída deve ser verificada e corrigida pelo agente principal"
-    status: "endpoint acessível; três inferências em 2026-07-25 expiraram sem primeiro token"
+    status: "endpoint acessível; quatro inferências em 2026-07-25 expiraram sem primeiro token"
 ```
