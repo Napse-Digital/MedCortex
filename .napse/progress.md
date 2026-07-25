@@ -14,9 +14,9 @@ Atualizado em 2026-07-25 por Codex, com solicitação de apoio ao
 - Três `.env*` locais e `medcortex-inicial.bundle` estão ignorados; valores não
   foram registrados.
 - O bundle antigo não possui proveniência aprovada e não deve ser restaurado.
-- Um Git novo foi inicializado localmente em `main`; primeiro commit e tag
-  `baseline-v1-audit` ainda não foram criados.
-- Tarefa atual: 0.2, revisão final do baseline antes do primeiro commit.
+- Git novo em `main`, com commit raiz auditado `3def7b3` e tag anotada
+  `baseline-v1-audit` apontando para o mesmo commit.
+- Tarefas 0.1 e 0.2 concluídas; tarefa atual: 0.3.
 - Checks conhecidos: typecheck web/API, 8 testes API e build web passaram; E2E
   e cobertura de segurança continuam insuficientes.
 - OAuth Google server-side pertence à v1; tokens não entram em JWT/browser e a
@@ -30,13 +30,13 @@ Atualizado em 2026-07-25 por Codex, com solicitação de apoio ao
 next_execution:
   owner: "Codex, com apoio local do llama-3.3-70b-instruct"
   change: "medcortex-v1-production-scope"
-  task: "0.2"
-  mission: "Revisar o stage, criar o primeiro commit auditado e aplicar a tag baseline-v1-audit."
+  task: "0.3"
+  mission: "Criar remote privado, homolog, arquivos de governança e proteção das branches."
   gates:
-    - "git check-ignore confirma .env.local, .env.homolog, .env.production e medcortex-inicial.bundle"
-    - "stage não contém secret, certificado, dump, build ou node_modules"
-    - "OpenSpec estrito, typechecks, testes e build aplicáveis permanecem verdes"
-    - "commit e tag apontam para o mesmo baseline revisado"
+    - "remote pertence à conta/organização correta e é privado"
+    - "main e homolog existem no remote"
+    - "CODEOWNERS e template de PR entram por commit revisado"
+    - "checks obrigatórios e force-push desabilitado são confirmados pela API do host"
   do_not:
     - "não restaurar ou importar medcortex-inicial.bundle"
     - "não versionar .env*, tokens, certificados, dumps ou backups"
@@ -49,4 +49,3 @@ next_execution:
     supervision: "toda saída deve ser verificada e corrigida pelo agente principal"
     status: "endpoint acessível; três inferências em 2026-07-25 expiraram sem primeiro token"
 ```
-

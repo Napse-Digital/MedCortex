@@ -1,0 +1,11 @@
+# Default ownership: every production change requires review by the repository owner.
+* @gabriel-slchaves
+
+# Security-sensitive and release-governance areas.
+/.github/ @gabriel-slchaves
+/apps/medcortex-api/ @gabriel-slchaves
+/apps/medcortex-api/sql/migrations/ @gabriel-slchaves
+/deploy/ @gabriel-slchaves
+/infra/ @gabriel-slchaves
+/openspec/ @gabriel-slchaves
+/docs/ @gabriel-slchaves

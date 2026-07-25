@@ -1,7 +1,7 @@
 ## 0. Repositório novo e baseline P0
 
 - [x] 0.1 Inventariar arquivos, hashes, licenças, `.env*`, certificados, dumps e bundle existente; executar scan de segredos sem registrar valores.
-- [ ] 0.2 Inicializar um repositório Git privado novo, criar `main`, primeiro commit auditado e tag `baseline-v1-audit`.
+- [x] 0.2 Inicializar um repositório Git privado novo, criar `main`, primeiro commit auditado e tag `baseline-v1-audit`.
 - [ ] 0.3 Criar remote privado, `homolog`, CODEOWNERS, template de PR e proteção de branches com CI obrigatório e force-push desabilitado.
 - [ ] 0.4 Documentar convenção `feature/<dominio>-<objetivo>` e criar worktree por módulo apenas depois do gate do baseline.
 - [ ] 0.5 Corrigir Dockerfiles/compose para copiar `pnpm-workspace.yaml`, `packages/*` e `apps/*` antes de instalar/buildar.
