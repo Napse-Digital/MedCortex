@@ -28,7 +28,10 @@ Atualizado em 2026-07-25 por Codex, com solicitação de apoio ao
   sem upgrade; isso é uma exceção de risco documentada, não proteção ativa.
 - As primeiras execuções remotas de CI/deploy falharam; a correção pertence aos
   gates 0.5–0.7 e não deve ser mascarada.
-- Tarefas 0.1–0.3 concluídas; tarefa atual: 0.4.
+- Tarefas 0.1–0.4 concluídas.
+- Doze worktrees W0–W11 foram criados em
+  `C:\Users\User\Desktop\napse\MedCortex-worktrees`; todos foram verificados
+  com branch exclusiva e árvore limpa. Somente W0 está autorizado a iniciar.
 - Checks conhecidos: typecheck web/API, 8 testes API e build web passaram; E2E
   e cobertura de segurança continuam insuficientes.
 - OAuth Google server-side pertence à v1; tokens não entram em JWT/browser e a
@@ -42,8 +45,10 @@ Atualizado em 2026-07-25 por Codex, com solicitação de apoio ao
 next_execution:
   owner: "Codex, com apoio local do llama-3.3-70b-instruct"
   change: "medcortex-v1-production-scope"
-  task: "0.4"
-  mission: "Documentar a convenção feature/<dominio>-<objetivo> e criar os worktrees por vertical."
+  task: "0.5"
+  worktree: "C:\\Users\\User\\Desktop\\napse\\MedCortex-worktrees\\w0-platform"
+  branch: "feature/platform-reproducible-baseline"
+  mission: "Corrigir Dockerfiles e compose para respeitar o monorepo pnpm."
   accepted_risk: "proteções main/homolog configuradas, porém Not enforced no plano gratuito"
   gates:
     - "remote pertence à conta/organização correta e é privado"

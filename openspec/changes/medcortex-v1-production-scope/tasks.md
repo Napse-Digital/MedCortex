@@ -4,7 +4,7 @@
 - [x] 0.2 Inicializar um repositório Git privado novo, criar `main`, primeiro commit auditado e tag `baseline-v1-audit`.
 - [x] 0.3 Criar remote privado, `homolog`, CODEOWNERS, template de PR e proteção de branches com CI obrigatório e force-push desabilitado.
   - Exceção aceita pelo owner em 2026-07-25: o remote privado permanece no plano gratuito da organização; as regras estão configuradas, mas o GitHub as marca como `Not enforced` até upgrade para Team/Enterprise. PRs e ausência de force-push serão disciplina operacional, não enforcement técnico.
-- [ ] 0.4 Documentar convenção `feature/<dominio>-<objetivo>` e criar worktree por módulo apenas depois do gate do baseline.
+- [x] 0.4 Documentar convenção `feature/<dominio>-<objetivo>` e criar worktree por módulo apenas depois do gate do baseline.
 - [ ] 0.5 Corrigir Dockerfiles/compose para copiar `pnpm-workspace.yaml`, `packages/*` e `apps/*` antes de instalar/buildar.
 - [ ] 0.6 Fixar Node/pnpm de modo reproduzível e restaurar execução normal de `pnpm install --frozen-lockfile`.
 - [ ] 0.7 Fazer CI executar typecheck web/API/contracts, testes API/contracts, migrations, seed, build web/API e build de imagens.
