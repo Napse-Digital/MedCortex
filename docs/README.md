@@ -5,6 +5,7 @@
 1. [`PRD-medcortex-v1.md`](./PRD-medcortex-v1.md) — escopo, critérios de aceite, módulos, segurança, OAuth, workstreams e gates.
 2. [`auditoria-medcortex-v1-2026-07-25.md`](./auditoria-medcortex-v1-2026-07-25.md) — diagnóstico do repositório que fundamenta o PRD.
 3. [`../openspec/changes/medcortex-v1-production-scope/`](../openspec/changes/medcortex-v1-production-scope/) — proposta, design, requisitos e tarefas executáveis.
+4. [`git-worktree-governance.md`](./git-worktree-governance.md) — branches, worktrees, dependências, promoção e exceção de proteção aceita.
 
 Em caso de conflito sobre a v1, prevalece: requisito OpenSpec aprovado, PRD v1, ADR aplicável, evidência executável do código e, por último, documentação histórica.
 
@@ -25,4 +26,3 @@ Em caso de conflito sobre a v1, prevalece: requisito OpenSpec aprovado, PRD v1, 
 - [`Termos de uso.md`](./Termos%20de%20uso.md): rascunho jurídico não aprovado; exige revisão de marca, LGPD, cookies e providers.
 
 Documentos históricos não devem ser usados para reativar módulos, implantar produção ou comunicar claims comerciais sem conferir a fonte canônica.
-

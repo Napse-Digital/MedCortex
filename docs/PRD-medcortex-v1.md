@@ -381,18 +381,18 @@ O repositório novo é o primeiro item do escopo, não uma tarefa administrativa
 
 | Ordem | Workstream / especialidade | Branch sugerida | Dependência | Entrega |
 | --- | --- | --- | --- | --- |
-| W0 | DevEx/Platform | `chore/bootstrap-git` | nenhuma | repo privado, baseline, CI, branches |
-| W1 | AppSec/Identity | `security/platform-hardening` | W0 | auth abuse, cookies, headers, logs |
-| W2 | Data/Backend | `data/tenant-integrity` | W0 | constraints, taxonomy, audit log |
-| W3 | Frontend Design System | `feat/app-shell-settings` | W1/W2 | shell, temas, Configurações/equipe |
-| W4 | Clinic Operations | `feat/dashboard-services` | W2/W3 | Dashboard e Serviços |
-| W5 | Messaging/Onboarding | `fix/onboarding-whatsapp` | W1/W2 | state machine, QR, providers |
-| W6 | Agenda/AI Tools | `feat/scheduling-agent` | W2/W4/W5 | agenda, tools, idempotência |
-| W7 | AI/Product | `feat/operational-chat` | W6 | Chat com tools compartilhadas |
-| W8 | Finance | `feat/clinic-finance` | W1/W2/W3 | ledger e UI |
-| W9 | Identity/Integrations | `feat/google-oauth` | W1/W2/W3 | OAuth lifecycle; sync off |
-| W10 | Growth/Privacy | `feat/landing-cookie-consent` | W1 | consentimento e claims |
-| W11 | QA/SRE/Legal | `test/v1-release-gates` | W3–W10 | E2E, restore, legal e go-live |
+| W0 | DevEx/Platform | `feature/platform-reproducible-baseline` | nenhuma | repo privado, baseline, CI, branches |
+| W1 | AppSec/Identity | `feature/security-platform-hardening` | W0 | auth abuse, cookies, headers, logs |
+| W2 | Data/Backend | `feature/data-tenant-integrity` | W0 | constraints, taxonomy, audit log |
+| W3 | Frontend Design System | `feature/ui-app-shell-settings` | W1/W2 | shell, temas, Configurações/equipe |
+| W4 | Clinic Operations | `feature/operations-dashboard-services` | W2/W3 | Dashboard e Serviços |
+| W5 | Messaging/Onboarding | `feature/messaging-onboarding-whatsapp` | W1/W2 | state machine, QR, providers |
+| W6 | Agenda/AI Tools | `feature/agenda-scheduling-agent` | W2/W4/W5 | agenda, tools, idempotência |
+| W7 | AI/Product | `feature/ai-operational-chat` | W6 | Chat com tools compartilhadas |
+| W8 | Finance | `feature/finance-clinic-ledger` | W1/W2/W3 | ledger e UI |
+| W9 | Identity/Integrations | `feature/integrations-google-oauth` | W1/W2/W3 | OAuth lifecycle; sync off |
+| W10 | Growth/Privacy | `feature/privacy-landing-cookie-consent` | W1 | consentimento e claims |
+| W11 | QA/SRE/Legal | `feature/release-v1-gates` | W3–W10 | E2E, restore, legal e go-live |
 
 Cada worktree deve conter:
 
@@ -406,6 +406,10 @@ Cada worktree deve conter:
 - PR pequeno o suficiente para revisão.
 
 Mudanças de schema são serializadas: worktrees dependentes rebaseiam após merge da migration anterior.
+
+A convenção operacional completa, o registro dos worktrees e a exceção aceita
+para proteção de branches estão em
+[`git-worktree-governance.md`](./git-worktree-governance.md).
 
 ## 11. Sequência de releases
 
@@ -477,4 +481,3 @@ Precisam ser fechadas antes do workstream correspondente:
 - política de retenção de mensagens, checkpoints e audit logs;
 - aprovador jurídico/LGPD;
 - critérios comerciais para planos e limites de equipe.
-

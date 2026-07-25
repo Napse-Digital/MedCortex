@@ -24,10 +24,11 @@ Atualizado em 2026-07-25 por Codex, com solicitação de apoio ao
   linear, sem bypass administrativo, force-push ou deleção.
 - O GitHub marca ambas como `Not enforced`: a organização `Napse-Digital` está
   em um plano que exige upgrade para Team/Enterprise para aplicar proteção em
-  repositório privado. A tarefa 0.3 permanece aberta por esse bloqueio externo.
+  repositório privado. Em 2026-07-25, o owner aceitou explicitamente prosseguir
+  sem upgrade; isso é uma exceção de risco documentada, não proteção ativa.
 - As primeiras execuções remotas de CI/deploy falharam; a correção pertence aos
   gates 0.5–0.7 e não deve ser mascarada.
-- Tarefas 0.1 e 0.2 concluídas; tarefa atual continua sendo 0.3.
+- Tarefas 0.1–0.3 concluídas; tarefa atual: 0.4.
 - Checks conhecidos: typecheck web/API, 8 testes API e build web passaram; E2E
   e cobertura de segurança continuam insuficientes.
 - OAuth Google server-side pertence à v1; tokens não entram em JWT/browser e a
@@ -41,9 +42,9 @@ Atualizado em 2026-07-25 por Codex, com solicitação de apoio ao
 next_execution:
   owner: "Codex, com apoio local do llama-3.3-70b-instruct"
   change: "medcortex-v1-production-scope"
-  task: "0.3"
-  mission: "Ativar e confirmar enforcement das proteções no remote privado da Napse."
-  blocker: "GitHub exige Team/Enterprise para proteger branches deste repositório privado."
+  task: "0.4"
+  mission: "Documentar a convenção feature/<dominio>-<objetivo> e criar os worktrees por vertical."
+  accepted_risk: "proteções main/homolog configuradas, porém Not enforced no plano gratuito"
   gates:
     - "remote pertence à conta/organização correta e é privado"
     - "main e homolog existem no remote"
