@@ -44,12 +44,13 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 10.4.1
+          version: 10.34.0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .node-version
+          check-latest: false
           cache: pnpm
 
       - name: Install dependencies
@@ -61,15 +62,23 @@ jobs:
       - name: Typecheck CortexOS API
         run: pnpm check:api
 
+      - name: Typecheck CortexOS contracts
+        run: pnpm check:contracts
+
       - name: Test CortexOS ports and provider adapters
         run: pnpm test:api
+
+      - name: Test CortexOS contracts
+        run: pnpm test:contracts
+
+      - name: Build CortexOS API
+        run: pnpm api:build
 
       - name: Validate PostgreSQL migrations and homolog seeds
         env:
           DATABASE_URL: postgresql://cliniccortex_ci:ci-postgres@127.0.0.1:5432/cliniccortex_ci
           DATABASE_SSL: "false"
         run: |
-          pnpm api:build
           pnpm api:migrate
           pnpm api:seed
           node --input-type=module - <<'NODE'
@@ -101,8 +110,11 @@ jobs:
             exit 1
           fi
 
-      - name: Validate API runtime image and Argon2id smoke
+      - name: Build API runtime image and validate Argon2id
         run: docker build --target runtime -f apps/medcortex-api/Dockerfile -t cliniccortex-api-ci .
+
+      - name: Build web runtime image
+        run: docker build --target runtime -t cliniccortex-web-ci .
 
       - name: Create CI env files
         run: |
