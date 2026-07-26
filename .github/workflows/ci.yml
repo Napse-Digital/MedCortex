@@ -72,6 +72,11 @@ jobs:
       - name: Build CortexOS API
         run: pnpm api:build
 
+      - name: Verify appointment tenant isolation migration
+        env:
+          DATABASE_URL: postgresql://cliniccortex_ci:ci-postgres@127.0.0.1:5432/cliniccortex_ci
+        run: pnpm test:tenant-migration
+
       - name: Validate PostgreSQL migrations and homolog seeds
         env:
           DATABASE_URL: postgresql://cliniccortex_ci:ci-postgres@127.0.0.1:5432/cliniccortex_ci

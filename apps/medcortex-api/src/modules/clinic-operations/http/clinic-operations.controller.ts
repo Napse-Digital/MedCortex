@@ -1,6 +1,14 @@
 import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Req } from "@nestjs/common";
 import type { Request } from "express";
 import { z } from "zod";
+import {
+  appointmentCreateSchema,
+  appointmentUpdateSchema,
+  patientCreateSchema,
+  patientUpdateSchema,
+  serviceCreateSchema,
+  serviceUpdateSchema,
+} from "../../../common/validation/clinic-operations.schemas.js";
 import { ZodValidationPipe } from "../../../common/validation/zod.pipe.js";
 import { AuthService } from "../../auth/application/auth.service.js";
 import { CLINIC_OPERATIONS_PORT, type ClinicOperationsPort } from "../domain/clinic-operations.port.js";
@@ -11,26 +19,6 @@ const clinicDraftSchema = z.object({
   desiredPlan: z.string().trim().min(1).nullable().optional(),
 });
 const patchSchema = z.record(z.string(), z.unknown());
-const serviceSchema = z
-  .object({
-    name: z.string().trim().min(1),
-    mode: z.string().trim().optional(),
-    duration_minutes: z.number().int().positive(),
-    price_brl: z.number().nonnegative().nullable(),
-  })
-  .passthrough();
-const patientSchema = z
-  .object({
-    full_name: z.string().trim().min(2),
-  })
-  .passthrough();
-const appointmentSchema = z
-  .object({
-    starts_at: z.string().datetime(),
-    ends_at: z.string().datetime().nullable(),
-  })
-  .passthrough();
-
 @Controller("clinics")
 export class ClinicOperationsController {
   constructor(
@@ -73,25 +61,25 @@ export class ClinicOperationsController {
   @Get(":clinicId/services")
   async services(@Req() request: Request, @Param("clinicId") clinicId: string) { await this.access(request, clinicId); return this.clinics.listServices(clinicId); }
   @Post(":clinicId/services")
-  async createService(@Req() request: Request, @Param("clinicId") clinicId: string, @Body(new ZodValidationPipe(serviceSchema)) body: Record<string, unknown>) { await this.access(request, clinicId, true, true); return this.clinics.createService(clinicId, body); }
+  async createService(@Req() request: Request, @Param("clinicId") clinicId: string, @Body(new ZodValidationPipe(serviceCreateSchema)) body: Record<string, unknown>) { await this.access(request, clinicId, true, true); return this.clinics.createService(clinicId, body); }
   @Patch(":clinicId/services/:id")
-  async updateService(@Req() request: Request, @Param("clinicId") clinicId: string, @Param("id") id: string, @Body(new ZodValidationPipe(patchSchema)) body: Record<string, unknown>) { await this.access(request, clinicId, true, true); return this.clinics.updateService(clinicId, id, body); }
+  async updateService(@Req() request: Request, @Param("clinicId") clinicId: string, @Param("id") id: string, @Body(new ZodValidationPipe(serviceUpdateSchema)) body: Record<string, unknown>) { await this.access(request, clinicId, true, true); return this.clinics.updateService(clinicId, id, body); }
   @Delete(":clinicId/services/:id")
   async deleteService(@Req() request: Request, @Param("clinicId") clinicId: string, @Param("id") id: string) { await this.access(request, clinicId, true, true); await this.clinics.deleteService(clinicId, id); return { deleted: true }; }
   @Get(":clinicId/patients")
   async patients(@Req() request: Request, @Param("clinicId") clinicId: string) { await this.access(request, clinicId); return this.clinics.listPatients(clinicId); }
   @Post(":clinicId/patients")
-  async createPatient(@Req() request: Request, @Param("clinicId") clinicId: string, @Body(new ZodValidationPipe(patientSchema)) body: Record<string, unknown>) { await this.access(request, clinicId, true); return this.clinics.createPatient(clinicId, body); }
+  async createPatient(@Req() request: Request, @Param("clinicId") clinicId: string, @Body(new ZodValidationPipe(patientCreateSchema)) body: Record<string, unknown>) { await this.access(request, clinicId, true); return this.clinics.createPatient(clinicId, body); }
   @Patch(":clinicId/patients/:id")
-  async updatePatient(@Req() request: Request, @Param("clinicId") clinicId: string, @Param("id") id: string, @Body(new ZodValidationPipe(patchSchema)) body: Record<string, unknown>) { await this.access(request, clinicId, true); return this.clinics.updatePatient(clinicId, id, body); }
+  async updatePatient(@Req() request: Request, @Param("clinicId") clinicId: string, @Param("id") id: string, @Body(new ZodValidationPipe(patientUpdateSchema)) body: Record<string, unknown>) { await this.access(request, clinicId, true); return this.clinics.updatePatient(clinicId, id, body); }
   @Delete(":clinicId/patients/:id")
   async deletePatient(@Req() request: Request, @Param("clinicId") clinicId: string, @Param("id") id: string) { await this.access(request, clinicId, true); await this.clinics.deletePatient(clinicId, id); return { deleted: true }; }
   @Get(":clinicId/appointments")
   async appointments(@Req() request: Request, @Param("clinicId") clinicId: string) { await this.access(request, clinicId); return this.clinics.listAppointments(clinicId); }
   @Post(":clinicId/appointments")
-  async createAppointment(@Req() request: Request, @Param("clinicId") clinicId: string, @Body(new ZodValidationPipe(appointmentSchema)) body: Record<string, unknown>) { await this.access(request, clinicId, true); return this.clinics.createAppointment(clinicId, body); }
+  async createAppointment(@Req() request: Request, @Param("clinicId") clinicId: string, @Body(new ZodValidationPipe(appointmentCreateSchema)) body: Record<string, unknown>) { await this.access(request, clinicId, true); return this.clinics.createAppointment(clinicId, body); }
   @Patch(":clinicId/appointments/:id")
-  async updateAppointment(@Req() request: Request, @Param("clinicId") clinicId: string, @Param("id") id: string, @Body(new ZodValidationPipe(patchSchema)) body: Record<string, unknown>) { await this.access(request, clinicId, true); return this.clinics.updateAppointment(clinicId, id, body); }
+  async updateAppointment(@Req() request: Request, @Param("clinicId") clinicId: string, @Param("id") id: string, @Body(new ZodValidationPipe(appointmentUpdateSchema)) body: Record<string, unknown>) { await this.access(request, clinicId, true); return this.clinics.updateAppointment(clinicId, id, body); }
   @Delete(":clinicId/appointments/:id")
   async deleteAppointment(@Req() request: Request, @Param("clinicId") clinicId: string, @Param("id") id: string) { await this.access(request, clinicId, true); await this.clinics.deleteAppointment(clinicId, id); return { deleted: true }; }
   @Get(":clinicId/notifications")

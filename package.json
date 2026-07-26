@@ -14,6 +14,7 @@
     "check:contracts": "tsc -p packages/cortexos-contracts/tsconfig.json --noEmit",
     "test:api": "vitest run apps/medcortex-api/src",
     "test:contracts": "vitest run packages/cortexos-contracts",
+    "test:tenant-migration": "node scripts/verify-appointment-tenant-integrity.mjs",
     "format": "prettier --write .",
     "stack:local": "docker compose --env-file .env.local -f docker-compose.yml up -d --build",
     "api:dev": "pnpm api:build && node --env-file=.env.local apps/medcortex-api/dist/index.js",

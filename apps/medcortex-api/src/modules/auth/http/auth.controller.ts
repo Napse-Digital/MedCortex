@@ -12,6 +12,7 @@ import {
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { config } from "../../../config.js";
+import { invitationSchema } from "../../../common/validation/team-member.schemas.js";
 import { ZodValidationPipe } from "../../../common/validation/zod.pipe.js";
 import { AuthService } from "../application/auth.service.js";
 import type { IssuedSession } from "../../identity-access/domain/identity-access.port.js";
@@ -29,15 +30,6 @@ const bootstrapSchema = loginSchema.extend({
   fullName: z.string().trim().min(2),
   clinicName: z.string().trim().min(2),
   termsAcceptedAt: z.string().datetime().nullable().optional(),
-});
-const invitationSchema = z.object({
-  clinicId: z.string().uuid(),
-  fullName: z.string().trim().min(2),
-  email: z.string().trim().email(),
-  accessLevel: z.enum(["doctor_admin", "doctor", "secretary"]).default("doctor"),
-  areaId: z.string().trim().nullable().optional(),
-  specialties: z.array(z.string().trim()).optional().default([]),
-  licenseCode: z.string().trim().nullable().optional(),
 });
 const tokenPasswordSchema = z.object({
   token: z.string().trim().min(20),
