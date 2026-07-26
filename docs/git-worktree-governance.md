@@ -56,8 +56,8 @@ O diretório local é irmão do checkout principal:
 | Ordem | Diretório | Branch | Dependência | Estado |
 | --- | --- | --- | --- | --- |
 | W0 | `w0-platform` | `feature/platform-reproducible-baseline` | nenhuma | integrado em `homolog` pelo PR #1 (`54b7484`) |
-| W1 | `w1-security` | `feature/security-platform-hardening` | W0 | próximo após integração de W2 |
-| W2 | `w2-data` | `feature/data-tenant-integrity` | W0 | 1.1–1.2 concluídas; pronto para PR |
+| W1 | `w1-security` | `feature/security-platform-hardening` | W0/W2 | 1.3 concluída; 1.4 é a próxima após o gate do PR |
+| W2 | `w2-data` | `feature/data-tenant-integrity` | W0 | integrado em `homolog` pelo PR #2 (`38251eb`) |
 | W3 | `w3-ui-settings` | `feature/ui-app-shell-settings` | W1/W2 | aguardando |
 | W4 | `w4-operations` | `feature/operations-dashboard-services` | W2/W3 | aguardando |
 | W5 | `w5-messaging` | `feature/messaging-onboarding-whatsapp` | W1/W2 | aguardando |

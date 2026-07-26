@@ -37,6 +37,14 @@ function buildAllowedCorsOrigins() {
 
 function configureHttpApp(app: INestApplication, logger: pino.Logger) {
   const allowedCorsOrigins = buildAllowedCorsOrigins();
+  const express = app.getHttpAdapter().getInstance() as {
+    set(name: string, value: number | boolean): void;
+  };
+
+  express.set(
+    "trust proxy",
+    config.trustProxyHops > 0 ? config.trustProxyHops : false
+  );
 
   app.enableCors({
     origin(

@@ -12,8 +12,14 @@ import {
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { config } from "../../../config.js";
+import { getTrustedClientIp } from "../../../common/security/client-ip.js";
 import { invitationSchema } from "../../../common/validation/team-member.schemas.js";
 import { ZodValidationPipe } from "../../../common/validation/zod.pipe.js";
+import { RateLimitService } from "../../security/rate-limit.service.js";
+import {
+  RATE_LIMIT_POLICIES,
+  type RateLimitPolicy,
+} from "../../security/rate-limit.types.js";
 import { AuthService } from "../application/auth.service.js";
 import type { IssuedSession } from "../../identity-access/domain/identity-access.port.js";
 
@@ -47,20 +53,25 @@ function cookieOptions() {
   };
 }
 
-function getClientIp(request: Request) {
-  const forwarded = String(request.headers["x-forwarded-for"] || "")
-    .split(",")[0]
-    .trim();
-
-  return forwarded || request.ip;
-}
-
 @Controller("auth")
 export class AuthController {
   constructor(
     @Inject(AuthService)
-    private readonly auth: AuthService
+    private readonly auth: AuthService,
+    @Inject(RateLimitService)
+    private readonly rateLimits: RateLimitService
   ) {}
+
+  private limit(
+    request: Request,
+    policy: RateLimitPolicy,
+    account: string
+  ) {
+    return this.rateLimits.assertWithinLimit(policy, {
+      account,
+      ip: getTrustedClientIp(request),
+    });
+  }
 
   private establish(response: Response, session: IssuedSession) {
     response.cookie(config.sessionCookieName, session.token, cookieOptions());
@@ -83,7 +94,7 @@ export class AuthController {
   ) {
     const issued = await this.auth
       .port()
-      .signup(body, request.headers["user-agent"], getClientIp(request));
+      .signup(body, request.headers["user-agent"], getTrustedClientIp(request));
     return this.establish(response, issued);
   }
 
@@ -93,6 +104,7 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
     @Body(new ZodValidationPipe(bootstrapSchema)) body: z.infer<typeof bootstrapSchema>
   ) {
+    await this.limit(request, RATE_LIMIT_POLICIES.bootstrap, body.email);
     const bootstrapToken = String(request.headers["x-bootstrap-token"] || "").trim();
     const issued = await this.auth.port().bootstrapAdmin({
       bootstrapToken,
@@ -108,9 +120,15 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
     @Body(new ZodValidationPipe(loginSchema)) body: z.infer<typeof loginSchema>
   ) {
+    await this.limit(request, RATE_LIMIT_POLICIES.login, body.email);
     const issued = await this.auth
       .port()
-      .login(body.email, body.password, request.headers["user-agent"], request.ip);
+      .login(
+        body.email,
+        body.password,
+        request.headers["user-agent"],
+        getTrustedClientIp(request)
+      );
     return this.establish(response, issued);
   }
 
@@ -141,6 +159,7 @@ export class AuthController {
   ) {
     await this.auth.assertMutationRequest(request);
     const user = await this.auth.authenticateRequest(request);
+    await this.limit(request, RATE_LIMIT_POLICIES.invitation, user.id);
     const member = await this.auth.port().createClinicMember(body.clinicId, user.id, {
       fullName: body.fullName,
       email: body.email,
@@ -154,25 +173,31 @@ export class AuthController {
 
   @Post("invitations/accept")
   @HttpCode(204)
-  acceptInvitation(
+  async acceptInvitation(
+    @Req() request: Request,
     @Body(new ZodValidationPipe(tokenPasswordSchema)) body: z.infer<typeof tokenPasswordSchema>
   ) {
+    await this.limit(request, RATE_LIMIT_POLICIES.invitation, body.token);
     return this.auth.port().acceptInvitation(body.token, body.password);
   }
 
   @Post("password-reset/request")
   @HttpCode(202)
-  requestReset(
+  async requestReset(
+    @Req() request: Request,
     @Body(new ZodValidationPipe(resetRequestSchema)) body: z.infer<typeof resetRequestSchema>
   ) {
+    await this.limit(request, RATE_LIMIT_POLICIES.recovery, body.email);
     return this.auth.port().requestPasswordReset(body.email);
   }
 
   @Post("password-reset/confirm")
   @HttpCode(204)
-  resetPassword(
+  async resetPassword(
+    @Req() request: Request,
     @Body(new ZodValidationPipe(tokenPasswordSchema)) body: z.infer<typeof tokenPasswordSchema>
   ) {
+    await this.limit(request, RATE_LIMIT_POLICIES.recovery, body.token);
     return this.auth.port().resetPassword(body.token, body.password);
   }
 

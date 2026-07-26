@@ -15,7 +15,8 @@
   - Evidência: migration `0005_appointments_tenant_integrity.sql` normaliza referências cruzadas sem apagar agendamentos, aplica três FKs compostas validadas e preserva `clinic_id` em `ON DELETE SET NULL`; o teste PostgreSQL 16 `test:tenant-migration` cobre backfill, isolamento negativo e exclusão.
 - [x] 1.2 Validar schemas de create/update de serviço, paciente, consulta e equipe; impedir status, intervalos, preços e áreas inválidos.
   - Evidência: schemas Zod compartilhados cobrem create/update, removem campos não confiáveis e rejeitam modos, durações, preços, contatos, datas, status, intervalos, áreas, especialidades duplicadas e combinações incompatíveis com o papel; 13 testes negativos/positivos foram adicionados.
-- [ ] 1.3 Adicionar rate limiting por conta/IP em login, recuperação, convite, bootstrap e endpoints de agente/provider, com trusted proxy explícito.
+- [x] 1.3 Adicionar rate limiting por conta/IP em login, recuperação, convite, bootstrap e endpoints de agente/provider, com trusted proxy explícito.
+  - Evidência: buckets atômicos no PostgreSQL limitam conta/IP com identificadores protegidos por HMAC; login, recuperação, convite, bootstrap, agente e webhooks de provider aplicam políticas próprias, `Retry-After` e falha fechada. `TRUST_PROXY_HOPS` governa explicitamente o Express. Migrações `0001`–`0006`, seed e o teste transacional `test:rate-limit` passaram em PostgreSQL 16; a suíte API passou com 27 testes.
 - [ ] 1.4 Aplicar Helmet/CSP/HSTS/frame/referrer/permissions policies em API, Nginx e Vercel de homologação.
 - [ ] 1.5 Redigir logs, esconder detalhes internos do health público e criar diagnóstico autenticado.
 - [ ] 1.6 Criar audit log imutável para autenticação, equipe, integrações, agenda, agente e financeiro.

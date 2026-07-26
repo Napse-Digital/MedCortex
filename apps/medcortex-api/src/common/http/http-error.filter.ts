@@ -25,6 +25,10 @@ function getSafeErrorDetails(error: unknown) {
       details.diagnostic && typeof details.diagnostic === "object"
         ? details.diagnostic
         : undefined,
+    retryAfterSeconds:
+      typeof details.retryAfterSeconds === "number"
+        ? details.retryAfterSeconds
+        : undefined,
   };
 }
 
@@ -47,6 +51,7 @@ function getErrorCode(statusCode: number, details: Record<string, unknown>) {
   if (statusCode === 401) return "unauthorized";
   if (statusCode === 403) return "forbidden";
   if (statusCode === 404) return "not_found";
+  if (statusCode === 429) return "rate_limited";
   return "internal_error";
 }
 
@@ -72,6 +77,16 @@ export class HttpErrorFilter implements ExceptionFilter {
         : error instanceof HttpException
           ? getNestExceptionMessage(error)
           : "Não foi possível processar a requisição do serviço interno.";
+
+    if (
+      statusCode === 429 &&
+      typeof safeDetails.retryAfterSeconds === "number"
+    ) {
+      response.setHeader(
+        "Retry-After",
+        String(Math.max(1, Math.ceil(safeDetails.retryAfterSeconds)))
+      );
+    }
 
     this.logger.error(
       {
