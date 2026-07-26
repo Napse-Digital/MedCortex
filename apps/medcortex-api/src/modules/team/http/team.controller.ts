@@ -10,36 +10,21 @@ import {
 } from "@nestjs/common";
 import type { Request } from "express";
 import { z } from "zod";
+import {
+  createTeamMemberSchema,
+  updateTeamMemberSchema,
+} from "../../../common/validation/team-member.schemas.js";
 import { ZodValidationPipe } from "../../../common/validation/zod.pipe.js";
 import { HttpError } from "../../../errors.js";
 import { AuthService } from "../../auth/application/auth.service.js";
 import { TeamModuleService } from "../service.js";
 
-const createMemberBodySchema = z.object({
-  fullName: z.string().trim().min(1),
-  email: z.string().trim().email(),
-  accessLevel: z.enum(["doctor_admin", "doctor", "secretary"]).default("doctor"),
-  areaId: z.string().trim().nullable().optional(),
-  specialties: z.array(z.string().trim()).optional().default([]),
-  licenseCode: z.string().trim().nullable().optional(),
-});
-
-const updateMemberBodySchema = z.object({
-  fullName: z.string().trim().min(1),
-  accessLevel: z
-    .enum(["owner", "doctor_admin", "doctor", "secretary"])
-    .optional(),
-  areaId: z.string().trim().nullable().optional(),
-  specialties: z.array(z.string().trim()).optional().default([]),
-  licenseCode: z.string().trim().nullable().optional(),
-});
-
 const updatePlanBodySchema = z.object({
   planId: z.string().trim().min(1),
 });
 
-type CreateMemberBody = z.infer<typeof createMemberBodySchema>;
-type UpdateMemberBody = z.infer<typeof updateMemberBodySchema>;
+type CreateMemberBody = z.infer<typeof createTeamMemberSchema>;
+type UpdateMemberBody = z.infer<typeof updateTeamMemberSchema>;
 type UpdatePlanBody = z.infer<typeof updatePlanBodySchema>;
 
 function requirePathParam(value: string | undefined, name: string) {
@@ -96,7 +81,7 @@ export class TeamController {
   async createMember(
     @Req() request: Request,
     @Param("clinicId") clinicId: string,
-    @Body(new ZodValidationPipe(createMemberBodySchema)) body: CreateMemberBody
+    @Body(new ZodValidationPipe(createTeamMemberSchema)) body: CreateMemberBody
   ) {
     await this.authService.assertMutationRequest(request);
     const member = await this.teamService.createMember(
@@ -120,7 +105,7 @@ export class TeamController {
     @Req() request: Request,
     @Param("clinicId") clinicId: string,
     @Param("memberId") memberId: string,
-    @Body(new ZodValidationPipe(updateMemberBodySchema)) body: UpdateMemberBody
+    @Body(new ZodValidationPipe(updateTeamMemberSchema)) body: UpdateMemberBody
   ) {
     await this.authService.assertMutationRequest(request);
     const member = await this.teamService.updateMember(
