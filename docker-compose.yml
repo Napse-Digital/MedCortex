@@ -26,13 +26,14 @@ services:
       CHOKIDAR_USEPOLLING: "true"
       CHOKIDAR_INTERVAL: "120"
     volumes:
-      - ./src:/app/src
-      - ./index.html:/app/index.html
+      - ./apps/medcortex-web:/app/apps/medcortex-web
+      - ./packages:/app/packages
       - ./vite.config.ts:/app/vite.config.ts
       - ./tsconfig.json:/app/tsconfig.json
       - ./tsconfig.node.json:/app/tsconfig.node.json
       - ./package.json:/app/package.json
       - ./pnpm-lock.yaml:/app/pnpm-lock.yaml
+      - ./pnpm-workspace.yaml:/app/pnpm-workspace.yaml
       - ./docker/dev-certs:/app/docker/dev-certs:ro
       - node_modules:/app/node_modules
 
@@ -109,8 +110,10 @@ services:
         condition: service_healthy
     volumes:
       - ./apps/medcortex-api:/app/apps/medcortex-api
+      - ./packages:/app/packages
       - ./package.json:/app/package.json
       - ./pnpm-lock.yaml:/app/pnpm-lock.yaml
+      - ./pnpm-workspace.yaml:/app/pnpm-workspace.yaml
       - node_modules:/app/node_modules
 
   redis:
@@ -201,8 +204,10 @@ services:
       CORTEXOS_API_LOG_LEVEL: ${CORTEXOS_API_LOG_LEVEL:-info}
     volumes:
       - ./apps/medcortex-api:/app/apps/medcortex-api
+      - ./packages:/app/packages
       - ./package.json:/app/package.json
       - ./pnpm-lock.yaml:/app/pnpm-lock.yaml
+      - ./pnpm-workspace.yaml:/app/pnpm-workspace.yaml
       - node_modules:/app/node_modules
 
 volumes:
