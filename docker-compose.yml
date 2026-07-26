@@ -58,6 +58,8 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-medcortex-local-db}@postgres:5432/${POSTGRES_DATABASE:-medcortex}
       DATABASE_SSL: "false"
       AUTH_BOOTSTRAP_TOKEN: ${AUTH_BOOTSTRAP_TOKEN:-local-bootstrap-token-change-me}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
+      RATE_LIMIT_KEY_SECRET: ${RATE_LIMIT_KEY_SECRET:-medcortex-local-rate-limit-key-change-me}
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-medcortex_session}
       CSRF_COOKIE_NAME: ${CSRF_COOKIE_NAME:-medcortex_csrf}
       SMTP_HOST: ${SMTP_HOST:-}

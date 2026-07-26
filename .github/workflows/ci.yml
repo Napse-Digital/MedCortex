@@ -84,6 +84,7 @@ jobs:
         run: |
           pnpm api:migrate
           pnpm api:seed
+          pnpm test:rate-limit
           node --input-type=module - <<'NODE'
           import pg from "pg";
           const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
@@ -134,6 +135,8 @@ jobs:
           POSTGRES_USER=cliniccortex_hml
           POSTGRES_PASSWORD=ci-postgres-hml
           AUTH_BOOTSTRAP_TOKEN=ci-bootstrap-hml
+          TRUST_PROXY_HOPS=1
+          RATE_LIMIT_KEY_SECRET=ci-rate-limit-homolog-key-32chars
           SMTP_HOST=smtp.example.test
           SMTP_USER=ci-smtp
           SMTP_PASSWORD=ci-smtp-pass
@@ -156,6 +159,8 @@ jobs:
           POSTGRES_USER=cliniccortex_prd
           POSTGRES_PASSWORD=ci-postgres-prd
           AUTH_BOOTSTRAP_TOKEN=ci-bootstrap-prd
+          TRUST_PROXY_HOPS=1
+          RATE_LIMIT_KEY_SECRET=ci-rate-limit-production-key-32chars
           SMTP_HOST=smtp.example.test
           SMTP_USER=ci-smtp
           SMTP_PASSWORD=ci-smtp-pass

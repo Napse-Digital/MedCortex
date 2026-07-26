@@ -8,7 +8,7 @@ Atualizado em 2026-07-25 por Codex, com solicitação de apoio ao
 - A fonte canônica da v1 é `docs/PRD-medcortex-v1.md`, apoiada por
   `docs/auditoria-medcortex-v1-2026-07-25.md`.
 - O change ativo é `medcortex-v1-production-scope`: 72 tarefas, schema
-  `spec-driven`, artefatos completos, 9 tarefas concluídas e validação OpenSpec
+  `spec-driven`, artefatos completos, 10 tarefas concluídas e validação OpenSpec
   estrita verde.
 - Tarefa 0.1 concluída: inventário, hashes, licenças e scan local de segredos
   registrados em `docs/baseline-v1-inventory.md`.
@@ -29,10 +29,10 @@ Atualizado em 2026-07-25 por Codex, com solicitação de apoio ao
   sem upgrade; isso é uma exceção de risco documentada, não proteção ativa.
 - As primeiras execuções remotas de CI/deploy falharam e foram corrigidas nos
   gates 0.5–0.7, sem apagar o histórico dessas falhas.
-- Tarefas 0.1–0.7 e 1.1–1.2 concluídas.
+- Tarefas 0.1–0.7 e 1.1–1.3 concluídas.
 - Doze worktrees W0–W11 foram criados em
   `C:\Users\User\Desktop\napse\MedCortex-worktrees`; todos usam branch
-  exclusiva. W0 foi integrado e W2 é o único workstream funcional autorizado.
+  exclusiva. W0 e W2 foram integrados; W1 é o workstream funcional atual.
 - Tarefa 0.5 concluída no W0: imagens runtime web/API construídas, import de
   `cortexos-contracts` confirmado dentro da API, `nginx -t` aprovado e composes
   local/homolog/produção validados sem registrar segredos.
@@ -68,9 +68,27 @@ Atualizado em 2026-07-25 por Codex, com solicitação de apoio ao
   equipe e payloads não confiáveis deixam de atravessar o parser.
 - Foram adicionados 13 testes de schema. A suíte API passou com 5 arquivos e
   21 testes, além do typecheck da API.
+- W2 foi integrado em `homolog` pelo PR `Napse-Digital/MedCortex#2`, squash
+  `38251eb`, após o workflow remoto `validate` do head `3509cb3` passar
+  integralmente no run `30184267453`. A revisão técnica ficou registrada no
+  review `4780719376`; a mesma identidade não pôde autoaprovar e o owner
+  autorizou explicitamente o merge fixado ao SHA validado.
+- W1 foi sincronizado por fast-forward com `origin/homolog`. A tarefa 1.3 criou
+  buckets atômicos de rate limiting no PostgreSQL, com chaves HMAC que não
+  armazenam e-mail, IP, token ou credencial em claro.
+- Login, recuperação de senha, convites, bootstrap, endpoints de agente e
+  webhooks de provider agora aplicam limites específicos por conta/IP/provider,
+  retornam `429` com `Retry-After` e falham fechados quando identificadores ou
+  contadores obrigatórios não estão disponíveis.
+- `TRUST_PROXY_HOPS` configura explicitamente a confiança do Express e substitui
+  a leitura manual de `X-Forwarded-For`; homologação/produção exigem
+  `RATE_LIMIT_KEY_SECRET` com ao menos 32 caracteres.
+- O gate local da tarefa 1.3 passou com TypeScript 5.6.3, 7 arquivos/27 testes
+  API e PostgreSQL 16 real: migrations `0001`–`0006`, seed e
+  `test:rate-limit`. O PostgreSQL efêmero foi removido depois da validação.
 - A execução local usou o Node 24 disponível no host e exibiu o aviso de engine;
   a matriz canônica remota permanece Node `22.23.1`/pnpm `10.34.0` e deverá
-  validar novamente o PR de W2.
+  validar novamente o PR de W1.
 - OAuth Google server-side pertence à v1; tokens não entram em JWT/browser e a
   sincronização de eventos Google Calendar permanece fora da v1.
 - Evolution QR, Meta por flag, agente operacional, Chat e Financeiro entram
@@ -82,26 +100,26 @@ Atualizado em 2026-07-25 por Codex, com solicitação de apoio ao
 next_execution:
   owner: "Codex, com apoio local do llama-3.3-70b-instruct"
   change: "medcortex-v1-production-scope"
-  task: "gate W2 -> 1.3"
-  worktree: "C:\\Users\\User\\Desktop\\napse\\MedCortex-worktrees\\w2-data"
-  branch: "feature/data-tenant-integrity"
-  mission: "Publicar W2 em PR para homolog, validar CI e integrar; depois sincronizar W1 e iniciar rate limiting da tarefa 1.3."
+  task: "1.4"
+  worktree: "C:\\Users\\User\\Desktop\\napse\\MedCortex-worktrees\\w1-security"
+  branch: "feature/security-platform-hardening"
+  mission: "Publicar e validar o gate 1.3; depois aplicar Helmet/CSP/HSTS/frame/referrer/permissions policies em API, Nginx e Vercel de homologação."
   accepted_risk: "proteções main/homolog configuradas, porém Not enforced no plano gratuito"
   gates:
     - "W0 integrado em homolog pelo PR #1 no SHA 54b7484"
-    - "W2 sincronizado com o baseline integrado"
-    - "migration 0005 e teste de isolamento passam em PostgreSQL 16"
-    - "schemas 1.2 e 21 testes API passam localmente"
-    - "PR de W2 deve passar no workflow validate com Node 22.23.1"
+    - "W2 integrado em homolog pelo PR #2 no SHA 38251eb"
+    - "rate limiting 1.3 e 27 testes API passam localmente"
+    - "migrations 0001-0006, seed e test:rate-limit passam em PostgreSQL 16"
+    - "PR de W1 deve passar no workflow validate com Node 22.23.1"
   do_not:
     - "não restaurar ou importar medcortex-inicial.bundle"
     - "não versionar .env*, tokens, certificados, dumps ou backups"
-    - "não iniciar W1 enquanto a sequência OpenSpec mantiver W2 como atual"
+    - "não marcar 1.4 concluída antes dos gates API, Nginx e Vercel"
     - "não habilitar integrações ou agente antes de segurança e dados"
   local_assistant:
     model: "llama-3.3-70b-instruct"
     endpoint: "http://127.0.0.1:1234"
     use: "codificação, escrita, leitura, classificação e registros simples/médios"
     supervision: "toda saída deve ser verificada e corrigida pelo agente principal"
-    status: "endpoint de modelos acessível; sete inferências em 2026-07-25 expiraram sem primeiro token; nenhuma saída foi incorporada"
+    status: "endpoint de modelos acessível; nove inferências em 2026-07-25 expiraram sem primeiro token; nenhuma saída foi incorporada"
 ```

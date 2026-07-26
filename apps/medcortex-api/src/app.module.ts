@@ -13,6 +13,7 @@ import { WhatsAppModule } from "./modules/whatsapp/whatsapp.module.js";
 import { PostgresModule } from "./modules/persistence/postgres/postgres.module.js";
 import { ClinicOperationsModule } from "./modules/clinic-operations/clinic-operations.module.js";
 import { EventosModule } from "./modules/eventos/eventos.module.js";
+import { SecurityModule } from "./modules/security/security.module.js";
 
 /**
  * MED-002 (NAPSE-40) — Módulos congelados fora do MVP do MedCortex.
@@ -39,6 +40,7 @@ const ativarCongelados =
 @Module({
   imports: [
     PostgresModule,
+    SecurityModule,
     HealthModule,
     AuthModule,
     QueueModule,

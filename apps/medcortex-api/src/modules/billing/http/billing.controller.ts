@@ -12,6 +12,7 @@ import {
 } from "@nestjs/common";
 import type { Request } from "express";
 import { z } from "zod";
+import { getTrustedClientIp } from "../../../common/security/client-ip.js";
 import { ZodValidationPipe } from "../../../common/validation/zod.pipe.js";
 import { HttpError } from "../../../errors.js";
 import { AuthService } from "../../auth/application/auth.service.js";
@@ -81,23 +82,12 @@ function requirePathParam(value: string | undefined, name: string) {
 }
 
 function getRemoteIp(request: Request) {
-  const forwardedFor = request.headers["x-forwarded-for"];
-  const cloudflare = request.headers["cf-connecting-ip"];
-  const realIp = request.headers["x-real-ip"];
-
-  const candidate = Array.isArray(forwardedFor)
-    ? forwardedFor[0]
-    : forwardedFor || cloudflare || realIp || request.ip || request.socket.remoteAddress;
-
-  const normalized = String(candidate || "")
-    .split(",")[0]
-    .trim();
-
-  if (!normalized) {
+  const clientIp = getTrustedClientIp(request);
+  if (clientIp === "unknown") {
     throw new HttpError(400, "Não foi possível identificar o IP do cliente.");
   }
 
-  return normalized;
+  return clientIp;
 }
 
 @Controller("team/billing")

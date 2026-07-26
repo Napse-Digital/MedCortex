@@ -1,6 +1,7 @@
 import { Inject, Controller, Param, Post, Req, HttpCode } from "@nestjs/common";
 import type { Request } from "express";
 import { getRequestId } from "../../../common/http/request-id.middleware.js";
+import { getTrustedClientIp } from "../../../common/security/client-ip.js";
 import { BillingModuleService } from "../../billing/application/billing.service.js";
 import {
   CALENDAR_PROVIDER,
@@ -12,6 +13,8 @@ import {
 } from "../../queues/queue.publisher.js";
 import type { WhatsAppService } from "../../whatsapp/service.js";
 import { WHATSAPP_SERVICE } from "../../whatsapp/whatsapp.tokens.js";
+import { RateLimitService } from "../../security/rate-limit.service.js";
+import { RATE_LIMIT_POLICIES } from "../../security/rate-limit.types.js";
 
 function getRawBody(request: Request) {
   const rawBody = (request as Request & { rawBody?: Buffer }).rawBody;
@@ -45,12 +48,22 @@ export class WebhooksController {
     @Inject(CALENDAR_PROVIDER)
     private readonly calendarProvider: CalendarProviderPort,
     @Inject(QUEUE_PUBLISHER)
-    private readonly queuePublisher: QueuePublisherPort
+    private readonly queuePublisher: QueuePublisherPort,
+    @Inject(RateLimitService)
+    private readonly rateLimits: RateLimitService
   ) {}
+
+  private limitProvider(request: Request, provider: string) {
+    return this.rateLimits.assertWithinLimit(RATE_LIMIT_POLICIES.provider, {
+      provider,
+      ip: getTrustedClientIp(request),
+    });
+  }
 
   @Post("meta")
   @HttpCode(200)
-  receiveMeta(@Req() request: Request) {
+  async receiveMeta(@Req() request: Request) {
+    await this.limitProvider(request, "meta");
     return this.whatsAppService.ingestWebhook(
       getRawBody(request),
       extractSignatureHeader(request.headers)
@@ -59,7 +72,8 @@ export class WebhooksController {
 
   @Post("evolution")
   @HttpCode(200)
-  receiveEvolution(@Req() request: Request) {
+  async receiveEvolution(@Req() request: Request) {
+    await this.limitProvider(request, "evolution");
     return this.whatsAppService.ingestEvolutionWebhook({
       rawBody: getRawBody(request),
       headers: request.headers,
@@ -68,10 +82,11 @@ export class WebhooksController {
 
   @Post("evolution/:eventSlug")
   @HttpCode(200)
-  receiveEvolutionEvent(
+  async receiveEvolutionEvent(
     @Req() request: Request,
     @Param("eventSlug") eventSlug: string
   ) {
+    await this.limitProvider(request, "evolution");
     return this.whatsAppService.ingestEvolutionWebhook({
       rawBody: getRawBody(request),
       headers: request.headers,
@@ -82,6 +97,7 @@ export class WebhooksController {
   @Post("asaas")
   @HttpCode(200)
   async receiveAsaas(@Req() request: Request) {
+    await this.limitProvider(request, "asaas");
     return this.billingService.ingestProviderWebhook({
       provider: "asaas",
       rawBody: getRawBody(request),
@@ -93,6 +109,7 @@ export class WebhooksController {
   @Post("google-calendar")
   @HttpCode(200)
   async receiveGoogleCalendar(@Req() request: Request) {
+    await this.limitProvider(request, "google-calendar");
     const event = await this.calendarProvider.parseWebhook(
       getRawBody(request),
       request.headers,

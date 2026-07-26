@@ -21,6 +21,11 @@ function readPositiveInteger(value: string | undefined, fallback: number) {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
 
+function readNonNegativeInteger(value: string | undefined, fallback: number) {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
 function readBoolean(value: string | undefined, fallback = false) {
   const normalized = String(value || "")
     .trim()
@@ -141,6 +146,15 @@ export const config = {
     10
   ),
   sessionTtlHours: readPositiveInteger(process.env.SESSION_TTL_HOURS, 168),
+  trustProxyHops: readNonNegativeInteger(
+    process.env.TRUST_PROXY_HOPS,
+    appEnvironment === "local" ? 0 : 1
+  ),
+  rateLimitKeySecret:
+    readOptionalEnv("RATE_LIMIT_KEY_SECRET") ||
+    (appEnvironment === "local"
+      ? "medcortex-local-rate-limit-key-change-me"
+      : ""),
   smtpHost: readOptionalEnv("SMTP_HOST"),
   smtpPort: readPort(process.env.SMTP_PORT, 587),
   smtpSecure: readBoolean(process.env.SMTP_SECURE, false),
@@ -397,6 +411,12 @@ function validateConfig() {
 
   if (config.appEnvironment === "local") {
     return;
+  }
+
+  if (config.rateLimitKeySecret.length < 32) {
+    throw new Error(
+      "Environment variable RATE_LIMIT_KEY_SECRET must have at least 32 characters outside local."
+    );
   }
 
   if (!config.publicAppOrigin) {

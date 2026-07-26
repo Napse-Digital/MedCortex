@@ -13,12 +13,15 @@ import {
 import type { Request } from "express";
 import { z } from "zod";
 import { SkipResponseEnvelope } from "../../../common/http/skip-envelope.decorator.js";
+import { getTrustedClientIp } from "../../../common/security/client-ip.js";
 import { batchQuerySchema } from "../../../common/validation/schemas.js";
 import { ZodValidationPipe } from "../../../common/validation/zod.pipe.js";
 import { HttpError } from "../../../errors.js";
 import { extractSignatureHeader, WhatsAppService } from "../service.js";
 import { WHATSAPP_SERVICE } from "../whatsapp.tokens.js";
 import { AuthService } from "../../auth/application/auth.service.js";
+import { RateLimitService } from "../../security/rate-limit.service.js";
+import { RATE_LIMIT_POLICIES } from "../../security/rate-limit.types.js";
 
 const onboardingSessionBodySchema = z.object({
   clinicId: z.string().trim().min(1),
@@ -99,11 +102,27 @@ export class WhatsAppController {
     @Inject(WHATSAPP_SERVICE)
     private readonly whatsappService: WhatsAppService,
     @Inject(AuthService)
-    private readonly authService: AuthService
+    private readonly authService: AuthService,
+    @Inject(RateLimitService)
+    private readonly rateLimits: RateLimitService
   ) {}
 
   private cookieAuthorization(request: Request) {
     return `Bearer ${this.authService.getRequestSessionToken(request)}`;
+  }
+
+  private limitAgent(request: Request, account: string) {
+    return this.rateLimits.assertWithinLimit(RATE_LIMIT_POLICIES.agent, {
+      account,
+      ip: getTrustedClientIp(request),
+    });
+  }
+
+  private limitProvider(request: Request, provider: string) {
+    return this.rateLimits.assertWithinLimit(RATE_LIMIT_POLICIES.provider, {
+      provider,
+      ip: getTrustedClientIp(request),
+    });
   }
 
   @Post("connections/onboarding/session")
@@ -156,7 +175,8 @@ export class WhatsAppController {
 
   @Post("meta/webhook")
   @HttpCode(200)
-  ingestWebhook(@Req() request: Request) {
+  async ingestWebhook(@Req() request: Request) {
+    await this.limitProvider(request, "meta");
     return this.whatsappService.ingestWebhook(
       getRawBody(request),
       extractSignatureHeader(request.headers)
@@ -165,10 +185,14 @@ export class WhatsAppController {
 
   @Post("_drain")
   @HttpCode(200)
-  drainWebhookQueue(
+  async drainWebhookQueue(
     @Req() request: Request,
     @Query(new ZodValidationPipe(batchQuerySchema)) query: BatchQuery
   ) {
+    await this.limitAgent(
+      request,
+      String(request.headers.authorization || "missing")
+    );
     return this.whatsappService.drainWebhookQueue({
       authorizationHeader: request.headers.authorization,
       batchSize: query.batchSize ?? null,
@@ -177,10 +201,14 @@ export class WhatsAppController {
 
   @Post("agent/_drain")
   @HttpCode(200)
-  drainConversationQueue(
+  async drainConversationQueue(
     @Req() request: Request,
     @Query(new ZodValidationPipe(batchQuerySchema)) query: BatchQuery
   ) {
+    await this.limitAgent(
+      request,
+      String(request.headers.authorization || "missing")
+    );
     return this.whatsappService.drainConversationQueue({
       authorizationHeader: request.headers.authorization,
       batchSize: query.batchSize ?? null,
@@ -194,6 +222,8 @@ export class WhatsAppController {
     @Body(new ZodValidationPipe(sendMessageBodySchema)) body: SendMessageBody
   ) {
     await this.authService.assertMutationRequest(request);
+    const user = await this.authService.authenticateRequest(request);
+    await this.limitAgent(request, user.id);
     return {
       message: await this.whatsappService.sendMessage({
         authorizationHeader: this.cookieAuthorization(request),
