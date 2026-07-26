@@ -43,6 +43,9 @@ Atualizado em 2026-07-25 por Codex, com solicitação de apoio ao
   web/API/contratos, testes API/contratos, build API, quatro migrations, seed,
   build web e imagens runtime API/web. A matriz local equivalente passou com
   PostgreSQL 16 efêmero; 8 testes API e 7 testes de contratos ficaram verdes.
+- W0 publicado no draft PR `Napse-Digital/MedCortex#1` para `homolog`. Após
+  duas correções reproduzidas no runner, o workflow remoto `validate` do commit
+  `7a8b1e9` passou integralmente no run `30182453544`.
 - Checks conhecidos: typecheck web/API/contratos, 8 testes API, 7 testes de
   contratos, migrations, seed, builds web/API e imagens passaram; E2E e
   cobertura de segurança continuam insuficientes.
@@ -60,7 +63,7 @@ next_execution:
   task: "1.1"
   worktree: "C:\\Users\\User\\Desktop\\napse\\MedCortex-worktrees\\w1-security"
   branch: "feature/security-platform-hardening"
-  mission: "Iniciar o hardening de autenticação e sessão no worktree W1, após integrar W0 por PR."
+  mission: "Revisar e integrar o PR #1 em homolog; só então sincronizar W1 e iniciar o hardening de autenticação e sessão."
   accepted_risk: "proteções main/homolog configuradas, porém Not enforced no plano gratuito"
   gates:
     - "W0 é commitado, publicado e revisado por PR"
