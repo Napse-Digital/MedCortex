@@ -41,6 +41,8 @@ RUN pnpm build
 # --- Runtime (nginx) ---------------------------------------------------------
 FROM nginx:1.27-alpine AS runtime
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY docker/security-headers.conf /etc/nginx/snippets/security-headers.conf
+COPY docker/api-security-headers.conf /etc/nginx/snippets/api-security-headers.conf
 COPY --from=build /app/apps/medcortex-web/dist/public /usr/share/nginx/html
 
 EXPOSE 80
