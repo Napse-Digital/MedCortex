@@ -32,6 +32,9 @@ API/runtime:
 APP_ENV=homolog
 DATABASE_URL=<Supabase transaction pooler>
 DATABASE_SSL=true
+TRUST_PROXY_HOPS=1
+RATE_LIMIT_KEY_SECRET=<secret aleatório com pelo menos 32 caracteres>
+DIAGNOSTICS_TOKEN=<secret operacional distinto com pelo menos 32 caracteres>
 PUBLIC_LANDING_ORIGIN=https://medcortex.app.br
 PUBLIC_APP_ORIGIN=https://medcortex.app.br
 PUBLIC_WA_ORIGIN=https://medcortex.app.br
@@ -78,7 +81,9 @@ No DNS autoritativo da Cloudflare para `medcortex.app.br`, apontar o apex confor
 Validar depois do preview e do deploy de homologacao:
 
 - `GET /api/health`
-- `GET /api/health/postgres`
+- `GET /api/health/diagnostics` com
+  `Authorization: Bearer <DIAGNOSTICS_TOKEN>`
+- `GET /api/health/diagnostics` sem credencial retornando `401`
 - signup publico em `https://medcortex.app.br/signup`
 - login, sessao, logout e CSRF
 - onboarding criando clinica

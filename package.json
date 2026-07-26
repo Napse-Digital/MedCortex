@@ -17,6 +17,7 @@
     "test:tenant-migration": "node scripts/verify-appointment-tenant-integrity.mjs",
     "test:rate-limit": "node scripts/verify-rate-limit.mjs",
     "test:security-headers": "node scripts/verify-security-headers.mjs",
+    "test:observability-security": "node scripts/verify-observability-security.mjs",
     "format": "prettier --write .",
     "stack:local": "docker compose --env-file .env.local -f docker-compose.yml up -d --build",
     "api:dev": "pnpm api:build && node --env-file=.env.local apps/medcortex-api/dist/index.js",

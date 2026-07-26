@@ -1,6 +1,6 @@
 import { Module } from "@nestjs/common";
-import pino from "pino";
 import { config } from "../../config.js";
+import { createAppLogger } from "../../logging/logger.js";
 import { IDENTITY_ACCESS_PORT } from "../identity-access/domain/identity-access.port.js";
 import { PostgresIdentityAccessAdapter } from "../identity-access/infrastructure/postgres-identity-access.adapter.js";
 import { TRANSACTIONAL_EMAIL_PORT } from "../identity-access/domain/transactional-email.port.js";
@@ -16,7 +16,7 @@ export const CORTEXOS_API_LOGGER = "CORTEXOS_API_LOGGER";
   providers: [
     {
       provide: CORTEXOS_API_LOGGER,
-      useFactory: () => pino({ level: config.logLevel }),
+      useFactory: () => createAppLogger(config.logLevel),
     },
     PostgresIdentityAccessAdapter,
     SmtpTransactionalEmailAdapter,

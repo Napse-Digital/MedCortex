@@ -21,7 +21,7 @@ Antes de depender dos workflows, configurar:
 - GitHub Environments: `homolog`, `production`, `edge-homolog` e `edge-production`.
 - `production` e `edge-production` devem exigir approval manual.
 - Secrets de edge em `edge-homolog` e `edge-production`: `VPS_HOST`, `VPS_PORT`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_PUBLIC_IP`, `ACME_EMAIL`.
-- Secrets de aplicacao em `homolog` e `production`: `VPS_HOST`, `VPS_PORT`, `VPS_USER`, `VPS_SSH_KEY`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `AUTH_BOOTSTRAP_TOKEN`, `RATE_LIMIT_KEY_SECRET`, `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, `REDIS_PASSWORD`, `META_APP_ID`, `META_APP_SECRET`, `META_EMBEDDED_SIGNUP_CONFIG_ID`, `META_EMBEDDED_SIGNUP_REDIRECT_URI`, `META_WEBHOOK_VERIFY_TOKEN`, `META_WEBHOOK_APP_SECRET`, `WHATSAPP_TOKEN_ENCRYPTION_KEY`, `WHATSAPP_DRAIN_TOKEN`, `GEMINI_API_KEY`, `ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN`, `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET`, `GOOGLE_CALENDAR_WEBHOOK_TOKEN`.
+- Secrets de aplicacao em `homolog` e `production`: `VPS_HOST`, `VPS_PORT`, `VPS_USER`, `VPS_SSH_KEY`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `AUTH_BOOTSTRAP_TOKEN`, `RATE_LIMIT_KEY_SECRET`, `DIAGNOSTICS_TOKEN`, `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, `REDIS_PASSWORD`, `META_APP_ID`, `META_APP_SECRET`, `META_EMBEDDED_SIGNUP_CONFIG_ID`, `META_EMBEDDED_SIGNUP_REDIRECT_URI`, `META_WEBHOOK_VERIFY_TOKEN`, `META_WEBHOOK_APP_SECRET`, `WHATSAPP_TOKEN_ENCRYPTION_KEY`, `WHATSAPP_DRAIN_TOKEN`, `GEMINI_API_KEY`, `ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN`, `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET`, `GOOGLE_CALENDAR_WEBHOOK_TOKEN`.
 - `/opt/cliniccortex/env/homolog.env` e `/opt/cliniccortex/env/production.env` sao artefatos gerados pelos workflows, com backup timestampado e `chmod 600`.
 
 ## 3. CI obrigatorio
@@ -112,9 +112,8 @@ Validar containers:
 Validar dentro do container:
 
 ```bash
-docker compose --env-file /opt/cliniccortex/env/homolog.env -f deploy/hostinger/docker-compose.yml exec -T cortexos-api wget -qO- http://127.0.0.1:3002/health
-docker compose --env-file /opt/cliniccortex/env/homolog.env -f deploy/hostinger/docker-compose.yml exec -T cortexos-api wget -qO- http://127.0.0.1:3002/health/redis
-docker compose --env-file /opt/cliniccortex/env/homolog.env -f deploy/hostinger/docker-compose.yml exec -T cortexos-api wget -qO- http://127.0.0.1:3002/health/queues
+docker compose --env-file /opt/cliniccortex/env/homolog.env -f deploy/hostinger/docker-compose.yml exec -T medcortex-api wget -qO- http://127.0.0.1:3002/health
+docker compose --env-file /opt/cliniccortex/env/homolog.env -f deploy/hostinger/docker-compose.yml exec -T medcortex-api sh -lc 'wget -qO- --header="Authorization: Bearer ${DIAGNOSTICS_TOKEN}" http://127.0.0.1:3002/health/diagnostics'
 ```
 
 O workflow tambem recarrega o `nginx-edge` e valida localmente, via Host header, `hml-cliniccortex.com.br`, `hml-app.cliniccortex.com.br` e `wa-hml.cliniccortex.com.br/health`.
@@ -159,7 +158,7 @@ docker exec cliniccortex-nginx-edge nginx -s reload
 - Handshake Meta webhook.
 - Webhook invalido retorna erro correto.
 - Webhook valido enfileira/processa quando aplicavel.
-- `/health/queues` sem backlog inesperado.
+- `/health/diagnostics` autenticado sem backlog inesperado.
 - Logs Nginx por dominio existem.
 
 ## 11. Gates antes de producao

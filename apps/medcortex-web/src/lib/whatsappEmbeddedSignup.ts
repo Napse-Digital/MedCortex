@@ -467,20 +467,16 @@ export async function startMetaEmbeddedSignupWithSdk(
         const accessToken = cleanString(response.authResponse?.accessToken);
 
         if (!code && !accessToken) {
-          console.warn(
-            "[WhatsApp Meta] FB.login completou sem code/accessToken.",
-            {
-              currentOrigin: window.location.origin,
-              redirectUri,
-              appId,
-              configId,
-              diagnosticScopes,
-              responseStatus: response.status || null,
-              authResponseKeys: response.authResponse
-                ? Object.keys(response.authResponse)
-                : [],
-            }
-          );
+          if (import.meta.env.DEV) {
+            console.warn(
+              "[WhatsApp Meta] FB.login completou sem code/accessToken.",
+              {
+                responseStatus: response.status || null,
+                authResponsePresent: Boolean(response.authResponse),
+                scopesConfigured: diagnosticScopes.length > 0,
+              }
+            );
+          }
           settle(
             reject,
             new Error(getMetaAuthorizationCodeFailureMessage())

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type pino from "pino";
 import { config, getMetaEmbeddedSignupConfigIssues } from "../../config.js";
 import { HttpError } from "../../errors.js";
+import { safeErrorMetadata } from "../../logging/redaction.js";
 import {
   type VerificationStatus,
   MetaGraphClient,
@@ -285,7 +286,7 @@ export class WhatsAppService {
     void promise.catch(error => {
       this.logger.error(
         {
-          error: error instanceof Error ? error.message : String(error),
+          error: safeErrorMetadata(error),
         },
         "WhatsApp background task failed"
       );
@@ -749,7 +750,11 @@ export class WhatsAppService {
         const message =
           error instanceof Error ? error.message : String(error || "unknown");
         this.logger.warn(
-          { eventId: row.id, eventKind: row.event_kind, message },
+          {
+            eventId: row.id,
+            eventKind: row.event_kind,
+            error: safeErrorMetadata(error),
+          },
           "WhatsApp webhook processing failed"
         );
         await this.repository.markWebhookEventFailed(row.id, message);

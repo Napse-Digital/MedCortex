@@ -19,7 +19,7 @@
   - Evidência: buckets atômicos no PostgreSQL limitam conta/IP com identificadores protegidos por HMAC; login, recuperação, convite, bootstrap, agente e webhooks de provider aplicam políticas próprias, `Retry-After` e falha fechada. `TRUST_PROXY_HOPS` governa explicitamente o Express. Migrações `0001`–`0006`, seed e o teste transacional `test:rate-limit` passaram em PostgreSQL 16; a suíte API passou com 27 testes.
 - [x] 1.4 Aplicar Helmet/CSP/HSTS/frame/referrer/permissions policies em API, Nginx e Vercel de homologação.
   - Evidência: Helmet 8.3.0 é registrado antes de CORS/rotas; API usa CSP `default-src 'none'` e HSTS somente fora de local. Nginx e Vercel separam CSP de API e web, preservam HSTS/frame/referrer/permissions/nosniff e o inicializador de tema deixou de exigir script inline. Typechecks, 29 testes API, builds, schema oficial da Vercel, `nginx -t` TLS e respostas Nginx reais `200`/`404`/`502` passaram.
-- [ ] 1.5 Redigir logs, esconder detalhes internos do health público e criar diagnóstico autenticado.
+- [x] 1.5 Redigir logs, esconder detalhes internos do health público e criar diagnóstico autenticado.
 - [ ] 1.6 Criar audit log imutável para autenticação, equipe, integrações, agenda, agente e financeiro.
 - [ ] 1.7 Remover da UI afirmações de 2FA, auto-logout, sync e conformidade que não tenham implementação/evidência.
 - [ ] 1.8 Corrigir confiança SSH no CI/CD com host key fixada e promover artefato imutável; produção não deve ser buildada novamente.

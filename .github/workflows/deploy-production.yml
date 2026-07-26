@@ -28,6 +28,7 @@ jobs:
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           AUTH_BOOTSTRAP_TOKEN: ${{ secrets.AUTH_BOOTSTRAP_TOKEN }}
           RATE_LIMIT_KEY_SECRET: ${{ secrets.RATE_LIMIT_KEY_SECRET }}
+          DIAGNOSTICS_TOKEN: ${{ secrets.DIAGNOSTICS_TOKEN }}
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
@@ -57,7 +58,7 @@ jobs:
           missing=0
           for key in \
             VPS_HOST VPS_PORT VPS_USER VPS_SSH_KEY \
-            POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD AUTH_BOOTSTRAP_TOKEN RATE_LIMIT_KEY_SECRET \
+            POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD AUTH_BOOTSTRAP_TOKEN RATE_LIMIT_KEY_SECRET DIAGNOSTICS_TOKEN \
             SMTP_HOST SMTP_USER SMTP_PASSWORD EMAIL_FROM \
             REDIS_PASSWORD META_APP_ID META_APP_SECRET META_EMBEDDED_SIGNUP_CONFIG_ID \
             META_EMBEDDED_SIGNUP_REDIRECT_URI META_WEBHOOK_VERIFY_TOKEN META_WEBHOOK_APP_SECRET \
@@ -97,6 +98,7 @@ jobs:
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           AUTH_BOOTSTRAP_TOKEN: ${{ secrets.AUTH_BOOTSTRAP_TOKEN }}
           RATE_LIMIT_KEY_SECRET: ${{ secrets.RATE_LIMIT_KEY_SECRET }}
+          DIAGNOSTICS_TOKEN: ${{ secrets.DIAGNOSTICS_TOKEN }}
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
@@ -150,6 +152,7 @@ jobs:
               "AUTH_BOOTSTRAP_TOKEN": os.environ["AUTH_BOOTSTRAP_TOKEN"],
               "TRUST_PROXY_HOPS": "1",
               "RATE_LIMIT_KEY_SECRET": os.environ["RATE_LIMIT_KEY_SECRET"],
+              "DIAGNOSTICS_TOKEN": os.environ["DIAGNOSTICS_TOKEN"],
               "SESSION_COOKIE_NAME": "cliniccortex_session",
               "CSRF_COOKIE_NAME": "cliniccortex_csrf",
               "SMTP_HOST": os.environ["SMTP_HOST"],
@@ -262,9 +265,7 @@ jobs:
           docker network create cliniccortex-edge >/dev/null 2>&1 || true
           docker compose --env-file /opt/cliniccortex/env/production.env -f deploy/hostinger/docker-compose.yml up -d --build
           docker compose --env-file /opt/cliniccortex/env/production.env -f deploy/hostinger/docker-compose.yml exec -T medcortex-api wget -qO- http://127.0.0.1:3002/health >/dev/null
-          docker compose --env-file /opt/cliniccortex/env/production.env -f deploy/hostinger/docker-compose.yml exec -T medcortex-api wget -qO- http://127.0.0.1:3002/health/postgres >/dev/null
-          docker compose --env-file /opt/cliniccortex/env/production.env -f deploy/hostinger/docker-compose.yml exec -T medcortex-api wget -qO- http://127.0.0.1:3002/health/redis >/dev/null
-          docker compose --env-file /opt/cliniccortex/env/production.env -f deploy/hostinger/docker-compose.yml exec -T medcortex-api wget -qO- http://127.0.0.1:3002/health/queues >/dev/null
+          docker compose --env-file /opt/cliniccortex/env/production.env -f deploy/hostinger/docker-compose.yml exec -T medcortex-api sh -lc 'wget -qO- --header="Authorization: Bearer ${DIAGNOSTICS_TOKEN}" http://127.0.0.1:3002/health/diagnostics >/dev/null'
           docker ps --format '{{.Names}}' | grep -qx cliniccortex-nginx-edge
           docker exec cliniccortex-nginx-edge nginx -t
           docker exec cliniccortex-nginx-edge nginx -s reload

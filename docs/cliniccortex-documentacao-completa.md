@@ -82,11 +82,9 @@ APIs internas usam `Cache-Control: no-store` e `X-Request-Id`.
 
 Health:
 
-- `GET /health`;
-- `GET /health/postgres`;
-- `GET /health/redis`;
-- `GET /health/queues`;
-- `GET /health/workers`.
+- `GET /health` — liveness público mínimo;
+- `GET /health/diagnostics` — diagnóstico operacional autenticado por
+  `Authorization: Bearer <DIAGNOSTICS_TOKEN>`.
 
 Auth local:
 
@@ -393,6 +391,7 @@ Smokes:
 
 ```bash
 curl -i http://localhost:3002/health
-curl -i http://localhost:3002/health/redis
-curl -i http://localhost:3002/health/queues
+curl -i \
+  -H "Authorization: Bearer ${DIAGNOSTICS_TOKEN}" \
+  http://localhost:3002/health/diagnostics
 ```

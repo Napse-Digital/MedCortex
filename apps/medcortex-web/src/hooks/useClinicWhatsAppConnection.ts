@@ -44,23 +44,27 @@ function getFriendlyError(error: unknown) {
 }
 
 function logWhatsAppError(context: string, error: unknown) {
+  if (!import.meta.env.DEV) return;
+
   if (error instanceof WhatsAppApiError) {
     console.warn(`[WhatsApp Meta] ${context}`, {
+      name: error.name,
       status: error.status,
-      diagnostic: error.diagnostic,
     });
     return;
   }
 
   if (error instanceof MetaEmbeddedSignupConfigurationError) {
     console.warn(`[WhatsApp Meta] ${context}`, {
-      diagnosticMessage: error.diagnosticMessage,
-      diagnostic: error.diagnostic,
+      name: error.name,
+      configurationError: true,
     });
     return;
   }
 
-  console.warn(`[WhatsApp Meta] ${context}`, error);
+  console.warn(`[WhatsApp Meta] ${context}`, {
+    name: error instanceof Error ? error.name : "UnknownError",
+  });
 }
 
 function shouldKeepPolling(connection: WhatsAppConnectionResponse | null) {
@@ -388,10 +392,12 @@ export function useClinicWhatsAppConnection(clinicId: string | null) {
               throw sdkError;
             }
 
-            console.warn(
-              "[WhatsApp Meta] SDK indisponível. Tentando fallback por URL direta.",
-              sdkError
-            );
+            if (import.meta.env.DEV) {
+              console.warn(
+                "[WhatsApp Meta] SDK indisponível. Tentando fallback por URL direta.",
+                { name: sdkError.name }
+              );
+            }
             callbackPayload = await startMetaEmbeddedSignupWithUrlFallback(
               metaSession
             );

@@ -6,9 +6,9 @@
 
 ```bash
 curl -i http://127.0.0.1:3002/health
-curl -i http://127.0.0.1:3002/health/redis
-curl -i http://127.0.0.1:3002/health/queues
-curl -i http://127.0.0.1:3002/health/workers
+curl -i \
+  -H "Authorization: Bearer ${DIAGNOSTICS_TOKEN}" \
+  http://127.0.0.1:3002/health/diagnostics
 ```
 
 2. Verificar containers:
@@ -23,7 +23,7 @@ docker logs --tail 100 cliniccortex-worker-billing-<ambiente>
 
 Investigar imediatamente quando:
 
-- Redis nao responde `PONG`;
+- diagnóstico autenticado informa Redis com status `error`;
 - fila tem muitos `failed`;
 - `oldestJobAgeMs` cresce continuamente;
 - worker nao emite logs de processamento;
