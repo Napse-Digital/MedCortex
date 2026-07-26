@@ -8,7 +8,8 @@ Atualizado em 2026-07-25 por Codex, com solicitação de apoio ao
 - A fonte canônica da v1 é `docs/PRD-medcortex-v1.md`, apoiada por
   `docs/auditoria-medcortex-v1-2026-07-25.md`.
 - O change ativo é `medcortex-v1-production-scope`: 72 tarefas, schema
-  `spec-driven`, artefatos completos e validação OpenSpec estrita verde.
+  `spec-driven`, artefatos completos, 8 tarefas concluídas e validação OpenSpec
+  estrita verde.
 - Tarefa 0.1 concluída: inventário, hashes, licenças e scan local de segredos
   registrados em `docs/baseline-v1-inventory.md`.
 - Três `.env*` locais e `medcortex-inicial.bundle` estão ignorados; valores não
@@ -26,12 +27,12 @@ Atualizado em 2026-07-25 por Codex, com solicitação de apoio ao
   em um plano que exige upgrade para Team/Enterprise para aplicar proteção em
   repositório privado. Em 2026-07-25, o owner aceitou explicitamente prosseguir
   sem upgrade; isso é uma exceção de risco documentada, não proteção ativa.
-- As primeiras execuções remotas de CI/deploy falharam; a correção pertence aos
-  gates 0.5–0.7 e não deve ser mascarada.
-- Tarefas 0.1–0.4 concluídas.
+- As primeiras execuções remotas de CI/deploy falharam e foram corrigidas nos
+  gates 0.5–0.7, sem apagar o histórico dessas falhas.
+- Tarefas 0.1–0.7 e 1.1 concluídas.
 - Doze worktrees W0–W11 foram criados em
-  `C:\Users\User\Desktop\napse\MedCortex-worktrees`; todos foram verificados
-  com branch exclusiva e árvore limpa. Somente W0 está autorizado a iniciar.
+  `C:\Users\User\Desktop\napse\MedCortex-worktrees`; todos usam branch
+  exclusiva. W0 foi integrado e W2 é o único workstream funcional autorizado.
 - Tarefa 0.5 concluída no W0: imagens runtime web/API construídas, import de
   `cortexos-contracts` confirmado dentro da API, `nginx -t` aprovado e composes
   local/homolog/produção validados sem registrar segredos.
@@ -43,12 +44,27 @@ Atualizado em 2026-07-25 por Codex, com solicitação de apoio ao
   web/API/contratos, testes API/contratos, build API, quatro migrations, seed,
   build web e imagens runtime API/web. A matriz local equivalente passou com
   PostgreSQL 16 efêmero; 8 testes API e 7 testes de contratos ficaram verdes.
-- W0 publicado no draft PR `Napse-Digital/MedCortex#1` para `homolog`. Após
-  duas correções reproduzidas no runner, o workflow remoto `validate` do commit
-  `7a8b1e9` passou integralmente no run `30182453544`.
+- W0 foi integrado em `homolog` pelo PR `Napse-Digital/MedCortex#1`, squash
+  `54b7484`, após o workflow remoto `validate` do head `4f03764` passar
+  integralmente no run `30182587979`.
+- O GitHub recusou a autoaprovação porque autor e revisor são a mesma
+  identidade. A revisão técnica foi registrada como comentário no review
+  `4780613880`; o owner autorizou explicitamente a integração e o merge foi
+  fixado ao SHA validado.
 - Checks conhecidos: typecheck web/API/contratos, 8 testes API, 7 testes de
   contratos, migrations, seed, builds web/API e imagens passaram; E2E e
   cobertura de segurança continuam insuficientes.
+- W2 foi sincronizado por fast-forward com `origin/homolog`. A tarefa 1.1
+  adicionou a migration `0005_appointments_tenant_integrity.sql`, que remove
+  vínculos legados entre clínicas antes de habilitar FKs compostas para
+  paciente, serviço e profissional.
+- O teste `test:tenant-migration` passou em PostgreSQL 16: normalização sem
+  apagar agendamentos, três rejeições `23503`, `ON DELETE SET NULL` limitado ao
+  identificador do recurso e três constraints validadas. As cinco migrations,
+  seed, build, typechecks API/contratos e os 8 testes API também passaram.
+- A execução local usou o Node 24 disponível no host e exibiu o aviso de engine;
+  a matriz canônica remota permanece Node `22.23.1`/pnpm `10.34.0` e deverá
+  validar novamente o PR de W2.
 - OAuth Google server-side pertence à v1; tokens não entram em JWT/browser e a
   sincronização de eventos Google Calendar permanece fora da v1.
 - Evolution QR, Meta por flag, agente operacional, Chat e Financeiro entram
@@ -60,25 +76,25 @@ Atualizado em 2026-07-25 por Codex, com solicitação de apoio ao
 next_execution:
   owner: "Codex, com apoio local do llama-3.3-70b-instruct"
   change: "medcortex-v1-production-scope"
-  task: "1.1"
-  worktree: "C:\\Users\\User\\Desktop\\napse\\MedCortex-worktrees\\w1-security"
-  branch: "feature/security-platform-hardening"
-  mission: "Revisar e integrar o PR #1 em homolog; só então sincronizar W1 e iniciar o hardening de autenticação e sessão."
+  task: "1.2"
+  worktree: "C:\\Users\\User\\Desktop\\napse\\MedCortex-worktrees\\w2-data"
+  branch: "feature/data-tenant-integrity"
+  mission: "Validar schemas de create/update de serviço, paciente, consulta e equipe, com testes negativos para status, intervalos, preços e áreas."
   accepted_risk: "proteções main/homolog configuradas, porém Not enforced no plano gratuito"
   gates:
-    - "W0 é commitado, publicado e revisado por PR"
-    - "workflow validate passa no GitHub para a branch W0"
-    - "W0 é integrado antes de qualquer alteração funcional no W1"
-    - "W1 inicia sincronizado com o baseline integrado"
+    - "W0 integrado em homolog pelo PR #1 no SHA 54b7484"
+    - "W2 sincronizado com o baseline integrado"
+    - "migration 0005 e teste de isolamento passam em PostgreSQL 16"
+    - "PR de W2 deve passar no workflow validate com Node 22.23.1"
   do_not:
     - "não restaurar ou importar medcortex-inicial.bundle"
     - "não versionar .env*, tokens, certificados, dumps ou backups"
-    - "não iniciar W1 antes do gate remoto de W0"
+    - "não iniciar W1 enquanto a sequência OpenSpec mantiver W2 como atual"
     - "não habilitar integrações ou agente antes de segurança e dados"
   local_assistant:
     model: "llama-3.3-70b-instruct"
     endpoint: "http://127.0.0.1:1234"
-    use: "leitura, classificação, resumo e registros simples/médios"
+    use: "codificação, escrita, leitura, classificação e registros simples/médios"
     supervision: "toda saída deve ser verificada e corrigida pelo agente principal"
-    status: "endpoint acessível; quatro inferências em 2026-07-25 expiraram sem primeiro token"
+    status: "endpoint acessível; seis inferências em 2026-07-25 expiraram sem primeiro token; nenhuma saída foi incorporada"
 ```

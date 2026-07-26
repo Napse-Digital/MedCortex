@@ -11,7 +11,8 @@
 
 ## 1. Segurança, dados e release
 
-- [ ] 1.1 Adicionar FKs compostas de clínica em agendamentos para paciente, serviço e profissional; normalizar dados antes de habilitar constraints.
+- [x] 1.1 Adicionar FKs compostas de clínica em agendamentos para paciente, serviço e profissional; normalizar dados antes de habilitar constraints.
+  - Evidência: migration `0005_appointments_tenant_integrity.sql` normaliza referências cruzadas sem apagar agendamentos, aplica três FKs compostas validadas e preserva `clinic_id` em `ON DELETE SET NULL`; o teste PostgreSQL 16 `test:tenant-migration` cobre backfill, isolamento negativo e exclusão.
 - [ ] 1.2 Validar schemas de create/update de serviço, paciente, consulta e equipe; impedir status, intervalos, preços e áreas inválidos.
 - [ ] 1.3 Adicionar rate limiting por conta/IP em login, recuperação, convite, bootstrap e endpoints de agente/provider, com trusted proxy explícito.
 - [ ] 1.4 Aplicar Helmet/CSP/HSTS/frame/referrer/permissions policies em API, Nginx e Vercel de homologação.

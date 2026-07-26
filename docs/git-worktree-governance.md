@@ -53,11 +53,11 @@ que dependa de migration deve rebasear depois do merge da migration anterior.
 O diretório local é irmão do checkout principal:
 `../MedCortex-worktrees/`. Ele não é conteúdo versionado.
 
-| Ordem | Diretório | Branch | Dependência | Estado inicial |
+| Ordem | Diretório | Branch | Dependência | Estado |
 | --- | --- | --- | --- | --- |
-| W0 | `w0-platform` | `feature/platform-reproducible-baseline` | nenhuma | próximo |
+| W0 | `w0-platform` | `feature/platform-reproducible-baseline` | nenhuma | integrado em `homolog` pelo PR #1 (`54b7484`) |
 | W1 | `w1-security` | `feature/security-platform-hardening` | W0 | aguardando |
-| W2 | `w2-data` | `feature/data-tenant-integrity` | W0 | aguardando |
+| W2 | `w2-data` | `feature/data-tenant-integrity` | W0 | em execução; 1.1 concluída, 1.2 próxima |
 | W3 | `w3-ui-settings` | `feature/ui-app-shell-settings` | W1/W2 | aguardando |
 | W4 | `w4-operations` | `feature/operations-dashboard-services` | W2/W3 | aguardando |
 | W5 | `w5-messaging` | `feature/messaging-onboarding-whatsapp` | W1/W2 | aguardando |
