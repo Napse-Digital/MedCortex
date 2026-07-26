@@ -113,6 +113,7 @@ jobs:
             echo "Supabase reference found in frontend bundle." >&2
             exit 1
           fi
+          pnpm test:security-headers
 
       - name: Build API runtime image and validate Argon2id
         run: docker build --target runtime -f apps/medcortex-api/Dockerfile -t cliniccortex-api-ci .

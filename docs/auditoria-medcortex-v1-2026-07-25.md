@@ -82,16 +82,23 @@ O gerenciador `pnpm` local apresentou falha de verificação/seleção de versã
 
 **Ação:** estado versionado, transição atômica/idempotente, recuperação e E2E após Serviços.
 
-### AUD-005 — autenticação e borda HTTP ainda não têm hardening suficiente
+### AUD-005 — autenticação e borda HTTP parcialmente endurecidas
 
-- Login, reset, confirmação e convite não possuem rate limiting explícito; apenas signup público tem limites.
-- A política de senha exige somente oito caracteres.
-- O tratamento de IP/proxy não é uniforme; signup usa `X-Forwarded-For` e login usa `request.ip`.
-- Nest/Vercel não aplicam um conjunto completo de headers; Nginx tem HSTS, frame, nosniff e referrer, mas não CSP/Permissions Policy.
-- O health público revela role, topologia/concurrency de filas e presença de integrações.
-- O Error Boundary pode expor stack ao usuário e o filtro HTTP registra `details` sem uma política clara de redaction.
+- Remediado na tarefa 1.3: login, reset, confirmação, convite, bootstrap,
+  agente e providers possuem rate limiting por conta/IP/provider com buckets
+  HMAC; o trusted proxy é explícito e não há leitura manual de
+  `X-Forwarded-For`.
+- Remediado na tarefa 1.4: API/Nest usa Helmet e CSP restrita; Nginx e Vercel
+  aplicam CSP, HSTS, frame, nosniff, referrer e Permissions-Policy, com
+  políticas distintas para web e API.
+- Pendente: a política de senha exige somente oito caracteres.
+- Pendente para a tarefa 1.5: o health público ainda revela role,
+  topologia/concurrency de filas e presença de integrações.
+- Pendente para a tarefa 1.5: o Error Boundary pode expor stack ao usuário e o
+  filtro HTTP registra `details` sem uma política clara de redaction.
 
-**Ação:** rate limiting, trusted proxy, CSP/headers, health mínimo, diagnóstico autenticado, redaction e política de senha.
+**Ação remanescente:** health mínimo, diagnóstico autenticado, redaction,
+política de senha e testes de segurança regressivos.
 
 ### AUD-006 — processo de produção não é seguro/reproduzível
 
@@ -197,4 +204,3 @@ A ordem segura é:
 9. cookies, legal e gates finais.
 
 O backlog executável está em `openspec/changes/medcortex-v1-production-scope/tasks.md`.
-

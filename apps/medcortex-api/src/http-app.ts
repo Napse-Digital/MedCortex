@@ -2,6 +2,7 @@ import "reflect-metadata";
 import type { INestApplication } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { NestFactory } from "@nestjs/core";
+import helmet from "helmet";
 import pino from "pino";
 import { AppModule } from "./app.module.js";
 import { config } from "./config.js";
@@ -9,6 +10,10 @@ import { HttpErrorFilter } from "./common/http/http-error.filter.js";
 import { noStoreMiddleware } from "./common/http/no-store.middleware.js";
 import { requestIdMiddleware } from "./common/http/request-id.middleware.js";
 import { ResponseEnvelopeInterceptor } from "./common/http/response-envelope.interceptor.js";
+import {
+  buildApiHelmetOptions,
+  permissionsPolicyMiddleware,
+} from "./common/security/http-security-policy.js";
 import {
   CORTEXOS_API_ROLE,
   CORTEXOS_API_SERVICE_NAME,
@@ -45,6 +50,8 @@ function configureHttpApp(app: INestApplication, logger: pino.Logger) {
     "trust proxy",
     config.trustProxyHops > 0 ? config.trustProxyHops : false
   );
+  app.use(helmet(buildApiHelmetOptions(config.appEnvironment)));
+  app.use(permissionsPolicyMiddleware);
 
   app.enableCors({
     origin(
