@@ -17,6 +17,7 @@
     "test:tenant-migration": "node scripts/verify-appointment-tenant-integrity.mjs",
     "test:rate-limit": "node scripts/verify-rate-limit.mjs",
     "test:security-headers": "node scripts/verify-security-headers.mjs",
+    "test:observability-security": "node scripts/verify-observability-security.mjs",
     "format": "prettier --write .",
     "stack:local": "docker compose --env-file .env.local -f docker-compose.yml up -d --build",
     "api:dev": "pnpm api:build && node --env-file=.env.local apps/medcortex-api/dist/index.js",
@@ -133,7 +134,7 @@
   },
   "engines": {
     "node": "22.23.1",
-    "pnpm": "10.34.0"
+    "pnpm": "12.25.1"
   },
-  "packageManager": "pnpm@10.34.0+sha512.8736169c56fdb6e26afb5d7e2bd5f4c99cc299620d8bdc288cb354e6dd0936bd4ea62276d1a6b2de4b6e971a00a530e0e08bbeeda63da5d820118d3d7e21ff69"
+  "packageManager": "pnpm@12.25.1"
 }

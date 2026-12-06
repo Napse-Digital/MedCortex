@@ -113,7 +113,6 @@ Todo worker deve logar:
 
 Endpoints internos:
 
-- `GET /health`;
-- `GET /health/redis`;
-- `GET /health/queues`;
-- `GET /health/workers`.
+- `GET /health` — liveness público mínimo;
+- `GET /health/diagnostics` — diagnóstico autenticado de dependências,
+  filas e workers, sem mensagens de exceção ou configuração sensível.

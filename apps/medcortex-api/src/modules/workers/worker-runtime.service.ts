@@ -2,6 +2,7 @@ import { Inject, Injectable, OnModuleDestroy } from "@nestjs/common";
 import { Worker, type Job } from "bullmq";
 import type pino from "pino";
 import { config } from "../../config.js";
+import { safeErrorMetadata } from "../../logging/redaction.js";
 import { validateCortexEventPayload } from "../events/cortex-event.js";
 import { BillingModuleService } from "../billing/application/billing.service.js";
 import {
@@ -56,7 +57,7 @@ export class WorkerRuntimeService implements OnModuleDestroy {
         async (job: Job) => {
           const startedAt = Date.now();
           const event = validateCortexEventPayload(job.data);
-          const result = await processor.process(event, {
+          await processor.process(event, {
             job,
             logger: this.logger,
           });
@@ -75,7 +76,6 @@ export class WorkerRuntimeService implements OnModuleDestroy {
               requestId: event.requestId,
               attempt: job.attemptsMade + 1,
               durationMs,
-              result,
             },
             "CortexOS worker job completed"
           );
@@ -105,7 +105,7 @@ export class WorkerRuntimeService implements OnModuleDestroy {
             jobName: job?.name || null,
             processor: processor.processorName,
             attemptsMade: job?.attemptsMade ?? null,
-            error: error.message,
+            error: safeErrorMetadata(error),
           },
           "CortexOS worker job failed"
         );
@@ -117,7 +117,7 @@ export class WorkerRuntimeService implements OnModuleDestroy {
             role: "worker",
             queueName: processor.queueName,
             processor: processor.processorName,
-            error: error.message,
+            error: safeErrorMetadata(error),
           },
           "CortexOS worker error"
         );

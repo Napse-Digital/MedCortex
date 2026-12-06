@@ -7,7 +7,7 @@
 
 ## 1. Resumo executivo
 
-O repositório contém uma base relevante: React/Vite, NestJS, PostgreSQL, Redis/BullMQ, autenticação própria, agenda, serviços, pacientes, adapters Meta/Evolution e billing. O código passa nos typechecks web/API e os oito testes existentes passam.
+O repositório contém uma base relevante: React/Vite, NestJS, PostgreSQL, Redis/BullMQ, autenticação própria, agenda, serviços, pacientes, adapters Meta/Evolution e billing. Na varredura inicial, o código passava nos typechecks web/API e em oito testes. Após as tarefas 1.1–1.5, a suíte da API possui 48 testes verdes; os demais bloqueadores deste documento continuam valendo até sua tarefa correspondente ser concluída.
 
 Isso ainda não constitui uma versão 1.0 pronta para produção. Os principais bloqueadores são:
 
@@ -32,7 +32,7 @@ O código atual deve ser tratado como baseline de desenvolvimento, não como rel
 | Testes API | 8 passaram | somente adapters Evolution, messaging e billing |
 | Build web de produção | passou | chunk JS minificado de ~2,0 MB; warning do Vite |
 | Asset principal | auditado | imagem hero cérebro/mãos ~1,34 MB |
-| API `/health/postgres` local | passou | PostgreSQL respondeu com baixa latência |
+| API health/diagnóstico local | passou | `/health` mínimo; diagnóstico `401/401/200`; health legado `404` |
 | Landing em browser | passou parcialmente | sem overflow e containers internos com a mesma largura máxima de 1280 px |
 | Cookie consent | ausente | nenhum componente/estado de consentimento encontrado |
 | OpenSpec v1 | passou | `openspec validate ... --strict`: válido |
@@ -91,14 +91,19 @@ O gerenciador `pnpm` local apresentou falha de verificação/seleção de versã
 - Remediado na tarefa 1.4: API/Nest usa Helmet e CSP restrita; Nginx e Vercel
   aplicam CSP, HSTS, frame, nosniff, referrer e Permissions-Policy, com
   políticas distintas para web e API.
+- Remediado na tarefa 1.5: `/health` retorna somente `{"ok":true}`; detalhes de
+  PostgreSQL, Redis, filas, workers e providers ficam em
+  `/health/diagnostics`, protegido por Bearer token dedicado, comparação em
+  tempo constante e contrato `no-store`.
+- Remediado na tarefa 1.5: Pino usa redação centralizada; detalhes arbitrários,
+  bodies, mensagens, credenciais e PII passam por censura; o filtro HTTP não
+  reflete `diagnostic` ou mensagens 5xx e remove query strings dos caminhos.
+- Remediado na tarefa 1.5: o log de acesso do Nginx não persiste IP, query,
+  referer ou user-agent, e o Error Boundary não exibe stack ao usuário.
 - Pendente: a política de senha exige somente oito caracteres.
-- Pendente para a tarefa 1.5: o health público ainda revela role,
-  topologia/concurrency de filas e presença de integrações.
-- Pendente para a tarefa 1.5: o Error Boundary pode expor stack ao usuário e o
-  filtro HTTP registra `details` sem uma política clara de redaction.
 
-**Ação remanescente:** health mínimo, diagnóstico autenticado, redaction,
-política de senha e testes de segurança regressivos.
+**Ação remanescente:** política de senha, audit log e testes de segurança
+regressivos do gate P1.
 
 ### AUD-006 — processo de produção não é seguro/reproduzível
 

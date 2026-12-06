@@ -3,7 +3,7 @@ import type { INestApplication } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { NestFactory } from "@nestjs/core";
 import helmet from "helmet";
-import pino from "pino";
+import type pino from "pino";
 import { AppModule } from "./app.module.js";
 import { config } from "./config.js";
 import { HttpErrorFilter } from "./common/http/http-error.filter.js";
@@ -18,6 +18,7 @@ import {
   CORTEXOS_API_ROLE,
   CORTEXOS_API_SERVICE_NAME,
 } from "./service-identity.js";
+import { createAppLogger } from "./logging/logger.js";
 
 function buildAllowedCorsOrigins() {
   const origins = new Set<string>();
@@ -79,7 +80,7 @@ function configureHttpApp(app: INestApplication, logger: pino.Logger) {
 }
 
 export async function createHttpApp() {
-  const logger = pino({ level: config.logLevel });
+  const logger = createAppLogger(config.logLevel);
   const app = await NestFactory.create(AppModule, {
     rawBody: true,
   });

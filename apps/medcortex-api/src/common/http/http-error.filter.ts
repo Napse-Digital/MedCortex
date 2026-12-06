@@ -7,7 +7,55 @@ import {
 import type { Request, Response } from "express";
 import type pino from "pino";
 import { HttpError } from "../../errors.js";
+import {
+  safeErrorMetadata,
+  sanitizeRequestPath,
+} from "../../logging/redaction.js";
 import { getRequestId } from "./request-id.middleware.js";
+
+function sanitizeValidationIssues(value: unknown, depth = 0): unknown {
+  if (depth > 6) return undefined;
+  if (typeof value === "string") return value.slice(0, 256);
+  if (Array.isArray(value)) {
+    return value
+      .map(item => sanitizeValidationIssues(item, depth + 1))
+      .filter(item => item !== undefined);
+  }
+  if (!value || typeof value !== "object") return undefined;
+
+  const source = value as Record<string, unknown>;
+  const output: Record<string, unknown> = {};
+  for (const key of ["errors", "properties", "items"]) {
+    const sanitized = sanitizeValidationIssues(source[key], depth + 1);
+    if (sanitized !== undefined) output[key] = sanitized;
+  }
+
+  if (source.properties && typeof source.properties === "object") {
+    output.properties = Object.fromEntries(
+      Object.entries(source.properties as Record<string, unknown>)
+        .filter(([key]) => /^[a-z0-9_.-]{1,80}$/i.test(key))
+        .map(([key, nested]) => [
+          key,
+          sanitizeValidationIssues(nested, depth + 1),
+        ])
+        .filter((entry): entry is [string, unknown] => entry[1] !== undefined)
+    );
+  }
+
+  if (source.items && typeof source.items === "object") {
+    output.items = Object.fromEntries(
+      Object.entries(source.items as Record<string, unknown>)
+        .filter(([key]) => /^\d{1,6}$/.test(key))
+        .map(([key, nested]) => [
+          key,
+          sanitizeValidationIssues(nested, depth + 1),
+        ])
+        .filter((entry): entry is [string, unknown] => entry[1] !== undefined)
+    );
+  }
+
+  return output;
+}
 
 function getSafeErrorDetails(error: unknown) {
   if (!(error instanceof HttpError)) return {};
@@ -20,10 +68,9 @@ function getSafeErrorDetails(error: unknown) {
       typeof details.publicMessage === "string" ? details.publicMessage : undefined,
     errorCode: typeof details.errorCode === "string" ? details.errorCode : undefined,
     category: typeof details.category === "string" ? details.category : undefined,
-    issues: Array.isArray(details.issues) ? details.issues : undefined,
-    diagnostic:
-      details.diagnostic && typeof details.diagnostic === "object"
-        ? details.diagnostic
+    issues:
+      details.category === "validation"
+        ? sanitizeValidationIssues(details.issues)
         : undefined,
     retryAfterSeconds:
       typeof details.retryAfterSeconds === "number"
@@ -71,12 +118,15 @@ export class HttpErrorFilter implements ExceptionFilter {
           ? error.getStatus()
           : 500;
     const safeDetails = getSafeErrorDetails(error);
-    const message =
+    const internalFallback =
+      "Não foi possível processar a requisição do serviço interno.";
+    const candidateMessage =
       error instanceof HttpError
         ? error.message
         : error instanceof HttpException
           ? getNestExceptionMessage(error)
-          : "Não foi possível processar a requisição do serviço interno.";
+          : internalFallback;
+    const message = statusCode >= 500 ? internalFallback : candidateMessage;
 
     if (
       statusCode === 429 &&
@@ -88,17 +138,18 @@ export class HttpErrorFilter implements ExceptionFilter {
       );
     }
 
-    this.logger.error(
-      {
-        requestId,
-        statusCode,
-        error: error instanceof Error ? error.message : String(error),
-        details: error instanceof HttpError ? error.details : undefined,
-        path: request.originalUrl || request.url,
-        method: request.method,
-      },
-      "Integrated backend request failed"
-    );
+    const logContext = {
+      requestId,
+      statusCode,
+      error: safeErrorMetadata(error),
+      path: sanitizeRequestPath(request.originalUrl || request.url),
+      method: request.method,
+    };
+    if (statusCode >= 500) {
+      this.logger.error(logContext, "Integrated backend request failed");
+    } else {
+      this.logger.warn(logContext, "Integrated backend request rejected");
+    }
 
     response.status(statusCode).json({
       ok: false,
@@ -108,7 +159,12 @@ export class HttpErrorFilter implements ExceptionFilter {
           typeof safeDetails.publicMessage === "string"
             ? safeDetails.publicMessage
             : message,
-        details: safeDetails,
+        details: {
+          errorCode: safeDetails.errorCode,
+          category: safeDetails.category,
+          issues: safeDetails.issues,
+          retryAfterSeconds: safeDetails.retryAfterSeconds,
+        },
         requestId,
       },
     });

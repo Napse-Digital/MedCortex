@@ -2,14 +2,12 @@ packages:
   - "apps/*"
   - "packages/*"
 
-ignoredBuiltDependencies:
-  - "@nestjs/core"
-  - "msgpackr-extract"
-
-onlyBuiltDependencies:
-  - "@tailwindcss/oxide"
-  - "argon2"
-  - "esbuild"
+allowBuilds:
+  '@nestjs/core': false
+  '@tailwindcss/oxide': true
+  argon2: true
+  esbuild: true
+  msgpackr-extract: false
 
 overrides:
   "tailwindcss>nanoid": "3.3.7"

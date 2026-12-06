@@ -42,7 +42,9 @@ jobs:
           fi
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
+        with:
+          run_install: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -114,6 +116,7 @@ jobs:
             exit 1
           fi
           pnpm test:security-headers
+          pnpm test:observability-security
 
       - name: Build API runtime image and validate Argon2id
         run: docker build --target runtime -f apps/medcortex-api/Dockerfile -t cliniccortex-api-ci .
@@ -138,6 +141,7 @@ jobs:
           AUTH_BOOTSTRAP_TOKEN=ci-bootstrap-hml
           TRUST_PROXY_HOPS=1
           RATE_LIMIT_KEY_SECRET=ci-rate-limit-homolog-key-32chars
+          DIAGNOSTICS_TOKEN=ci-diagnostics-homolog-token-32chars
           SMTP_HOST=smtp.example.test
           SMTP_USER=ci-smtp
           SMTP_PASSWORD=ci-smtp-pass
@@ -162,6 +166,7 @@ jobs:
           AUTH_BOOTSTRAP_TOKEN=ci-bootstrap-prd
           TRUST_PROXY_HOPS=1
           RATE_LIMIT_KEY_SECRET=ci-rate-limit-production-key-32chars
+          DIAGNOSTICS_TOKEN=ci-diagnostics-production-token-32chars
           SMTP_HOST=smtp.example.test
           SMTP_USER=ci-smtp
           SMTP_PASSWORD=ci-smtp-pass

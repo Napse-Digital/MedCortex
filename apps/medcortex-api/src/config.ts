@@ -155,6 +155,11 @@ export const config = {
     (appEnvironment === "local"
       ? "medcortex-local-rate-limit-key-change-me"
       : ""),
+  diagnosticsToken:
+    readOptionalEnv("DIAGNOSTICS_TOKEN") ||
+    (appEnvironment === "local"
+      ? "medcortex-local-diagnostics-token-change-me"
+      : ""),
   smtpHost: readOptionalEnv("SMTP_HOST"),
   smtpPort: readPort(process.env.SMTP_PORT, 587),
   smtpSecure: readBoolean(process.env.SMTP_SECURE, false),
@@ -250,6 +255,17 @@ export const config = {
   googleCalendarWebhookToken: readOptionalEnv("GOOGLE_CALENDAR_WEBHOOK_TOKEN"),
   logLevel: process.env.CORTEXOS_API_LOG_LEVEL?.trim() || "info",
 };
+
+export function validateDiagnosticsConfig() {
+  if (
+    config.appEnvironment !== "local" &&
+    config.diagnosticsToken.length < 32
+  ) {
+    throw new Error(
+      "Environment variable DIAGNOSTICS_TOKEN must have at least 32 characters outside local."
+    );
+  }
+}
 
 const META_EMBEDDED_SIGNUP_CALLBACK_PATH =
   "/integrations/whatsapp/meta/callback";
