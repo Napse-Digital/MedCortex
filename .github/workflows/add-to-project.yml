@@ -1,0 +1,23 @@
+name: Add issues and pull requests to Napse Project
+
+on:
+  issues:
+    types: [opened, reopened]
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  add-to-project:
+    name: Add item to Napse Project #1
+    runs-on: ubuntu-latest
+    steps:
+      - name: Add issue or pull request
+        uses: actions/add-to-project@v2
+        with:
+          project-url: https://github.com/orgs/Napse-Digital/projects/1
+          github-token: ${{ secrets.ADD_TO_PROJECT_TOKEN }}
