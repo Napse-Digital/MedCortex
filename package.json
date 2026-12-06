@@ -10,7 +10,7 @@
     "build:production": "vite build apps/medcortex-web --mode production",
     "preview": "vite preview apps/medcortex-web --host",
     "check": "tsc --noEmit -p apps/medcortex-web/tsconfig.json",
-    "check:api": "tsc -p apps/medcortex-api/tsconfig.json --noEmit",
+    "check:api": "pnpm contracts:build && tsc -p apps/medcortex-api/tsconfig.json --noEmit",
     "check:contracts": "tsc -p packages/cortexos-contracts/tsconfig.json --noEmit",
     "test:api": "vitest run apps/medcortex-api/src",
     "test:contracts": "vitest run packages/cortexos-contracts",
